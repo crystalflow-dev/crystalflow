@@ -6,6 +6,7 @@ import { Node } from '../../node/Node';
 import { defineNode, Output } from '../../node/decorators';
 
 let seenService: unknown = 'not-run';
+let seenOther: unknown = 'not-run';
 
 @defineNode({
   type: 'test.service-reader',
@@ -18,6 +19,7 @@ class ServiceReaderNode extends Node {
 
   execute(): void {
     seenService = this.getService('svc');
+    seenOther = this.getService('other');
     this.found = seenService !== undefined;
   }
 
@@ -29,6 +31,96 @@ class ServiceReaderNode extends Node {
 describe('Execution services', () => {
   beforeEach(() => {
     seenService = 'not-run';
+    seenOther = 'not-run';
+  });
+
+  function readerWorkflow(): Workflow {
+    const workflow = new Workflow('wf-registry', 'Registry');
+    workflow.addNode('test.service-reader', { id: 'reader' });
+    return workflow;
+  }
+
+  describe('Executor service registry', () => {
+    it('makes a registered service available to nodes without per-run options', async () => {
+      const executor = new Executor();
+      const svc = { name: 'registered' };
+      executor.registerService('svc', svc);
+
+      const result = await executor.execute(readerWorkflow());
+
+      expect(result.status).toBe(ExecutionStatus.Success);
+      expect(seenService).toBe(svc);
+    });
+
+    it('lets a per-run service override a registered one for that run only', async () => {
+      const executor = new Executor();
+      const registered = { name: 'registered' };
+      const perRun = { name: 'per-run' };
+      executor.registerService('svc', registered);
+
+      await executor.execute(readerWorkflow(), { services: { svc: perRun } });
+      expect(seenService).toBe(perRun);
+
+      await executor.execute(readerWorkflow());
+      expect(seenService).toBe(registered);
+    });
+
+    it('merges per-run services with registered services under other names', async () => {
+      const executor = new Executor();
+      const registered = { name: 'registered' };
+      const other = { name: 'other' };
+      executor.registerService('svc', registered);
+
+      await executor.execute(readerWorkflow(), { services: { other } });
+
+      expect(seenService).toBe(registered);
+      expect(seenOther).toBe(other);
+    });
+
+    it('replaces a service when the same name is registered again', async () => {
+      const executor = new Executor();
+      const second = { name: 'second' };
+      executor.registerService('svc', { name: 'first' });
+      executor.registerService('svc', second);
+
+      await executor.execute(readerWorkflow());
+
+      expect(seenService).toBe(second);
+    });
+
+    it('reports registration through hasService()', () => {
+      const executor = new Executor();
+
+      expect(executor.hasService('svc')).toBe(false);
+      executor.registerService('svc', {});
+      expect(executor.hasService('svc')).toBe(true);
+    });
+
+    it('removes a service with unregisterService()', async () => {
+      const executor = new Executor();
+      executor.registerService('svc', {});
+
+      expect(executor.unregisterService('svc')).toBe(true);
+      expect(executor.hasService('svc')).toBe(false);
+
+      await executor.execute(readerWorkflow());
+      expect(seenService).toBeUndefined();
+    });
+
+    it('returns false when unregistering a name that was never registered', () => {
+      expect(new Executor().unregisterService('missing')).toBe(false);
+    });
+
+    it('keeps registries separate between executors', async () => {
+      const first = new Executor();
+      const second = new Executor();
+      first.registerService('svc', { name: 'first' });
+
+      await second.execute(readerWorkflow());
+
+      expect(seenService).toBeUndefined();
+      expect(second.hasService('svc')).toBe(false);
+    });
   });
 
   describe('ExecutionContext', () => {

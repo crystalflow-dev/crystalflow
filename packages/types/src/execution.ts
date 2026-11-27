@@ -86,6 +86,13 @@ export interface ExecutionOptions {
   variables?: Record<string, unknown>;
   /** External AbortSignal to cancel execution */
   abortSignal?: AbortSignal;
+  /**
+   * Run-time dependencies for nodes, such as API clients or LLM providers.
+   * Nodes read them with `getService(name)`. Services are never serialised,
+   * so they are the place for anything holding credentials. Never put
+   * secrets in node properties: properties are saved with the workflow.
+   */
+  services?: Record<string, unknown>;
 }
 
 // ============================================================================

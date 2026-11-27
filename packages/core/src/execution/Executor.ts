@@ -85,6 +85,7 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
   private _planBuilder: ExecutionPlanBuilder = new ExecutionPlanBuilder();
   private _planExecutor: PlanExecutor = new PlanExecutor();
   private _stateTracker: ExecutionStateTracker | null = null;
+  private _services: Map<string, unknown> = new Map();
 
   /**
    * Execute a workflow
@@ -97,7 +98,10 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
     const executionId = this.generateExecutionId();
 
     // Create execution context
-    const context = new ExecutionContext(executionId, workflow.id, options.variables);
+    const context = new ExecutionContext(executionId, workflow.id, options.variables, {
+      ...Object.fromEntries(this._services),
+      ...options.services,
+    });
 
     // Track active execution
     this._activeExecutions.set(executionId, context);
@@ -509,6 +513,37 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
    */
   getActiveExecutionCount(): number {
     return this._activeExecutions.size;
+  }
+
+  /**
+   * Register a run-time service for every execution on this executor.
+   * A service passed in `ExecutionOptions.services` under the same name
+   * overrides it for that run only. Registering a name again replaces it.
+   *
+   * @example
+   * ```typescript
+   * executor.registerService('llm', new ProxyLLMProvider({ url: '/api/llm' }));
+   * await executor.execute(workflow);
+   * ```
+   */
+  registerService(name: string, service: unknown): void {
+    this._services.set(name, service);
+  }
+
+  /**
+   * Remove a registered service
+   * @returns true if a service was registered under `name`, false otherwise
+   */
+  unregisterService(name: string): boolean {
+    return this._services.delete(name);
+  }
+
+  /**
+   * Check whether a service is registered on this executor
+   * Per-run services passed to `execute()` are not included.
+   */
+  hasService(name: string): boolean {
+    return this._services.has(name);
   }
 
   /**
