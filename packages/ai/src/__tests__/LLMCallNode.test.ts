@@ -117,6 +117,8 @@ describe('LLMCallNode', () => {
         maxRetries: 2,
         retryDelayMs: 1000,
         service: 'llm',
+        promptCaching: 'off',
+        stopSequences: [],
       });
     });
   });
@@ -165,6 +167,53 @@ describe('LLMCallNode', () => {
       await run(provider);
 
       expect(provider.complete.mock.calls[0][0]).not.toHaveProperty('system');
+    });
+
+    it('requests prompt caching with the chosen TTL', async () => {
+      const provider = fakeProvider();
+
+      await run(provider, { prompt: 'hi', promptCaching: '1h' });
+
+      expect(provider.complete.mock.calls[0][0].cache).toBe('1h');
+    });
+
+    it('omits caching when promptCaching is off', async () => {
+      const provider = fakeProvider();
+
+      await run(provider, { prompt: 'hi', promptCaching: 'off' });
+
+      expect(provider.complete.mock.calls[0][0]).not.toHaveProperty('cache');
+    });
+
+    it('passes stop sequences when set', async () => {
+      const provider = fakeProvider();
+
+      await run(provider, { prompt: 'hi', stopSequences: ['END'] });
+
+      expect(provider.complete.mock.calls[0][0].stopSequences).toEqual(['END']);
+    });
+
+    it('omits stop sequences when the list is empty', async () => {
+      const provider = fakeProvider();
+
+      await run(provider, { prompt: 'hi', stopSequences: [] });
+
+      expect(provider.complete.mock.calls[0][0]).not.toHaveProperty('stopSequences');
+    });
+
+    it('exposes cache and reasoning token counts in the usage output', async () => {
+      const usage = {
+        inputTokens: 3,
+        outputTokens: 40,
+        cacheReadInputTokens: 900,
+        cacheCreationInputTokens: 0,
+        thinkingTokens: 30,
+      };
+      const provider = fakeProvider(async () => ({ ...RESPONSE, usage }));
+
+      const result = await run(provider);
+
+      expect(outputsOf(result).usage).toEqual(usage);
     });
 
     it('uses the provider registered under the configured service name', async () => {
