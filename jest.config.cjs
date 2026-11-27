@@ -37,6 +37,8 @@ module.exports = {
     '^@crystalflow/core$': '<rootDir>/packages/core/src',
     '^@crystalflow/types$': '<rootDir>/packages/types/src',
     '^@crystalflow/react$': '<rootDir>/packages/react/src',
+    '^@crystalflow/ai$': '<rootDir>/packages/ai/src',
+    '^@crystalflow/ai/(.*)$': '<rootDir>/packages/ai/src/$1',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     // Mock cssInJs module that uses Vite-specific imports
     '^.*/styles/cssInJs$': '<rootDir>/packages/react/src/styles/__mocks__/cssInJs.ts',
