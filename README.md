@@ -149,6 +149,21 @@ We leverage React Flow for the UI layer and focus CrystalFlow on declarative nod
 
 We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
+## Contributors
+
+CrystalFlow is built and maintained by:
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/HamzaBenyazid"><img src="https://github.com/HamzaBenyazid.png?size=100" width="100" alt="Hamza Ben Yazid" /><br /><b>Hamza Ben Yazid</b></a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/ghmaimon"><img src="https://github.com/ghmaimon.png?size=100" width="100" alt="Mimoun Ghordou" /><br /><b>Mimoun Ghordou</b></a>
+    </td>
+  </tr>
+</table>
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
