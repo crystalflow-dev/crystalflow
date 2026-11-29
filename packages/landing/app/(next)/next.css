@@ -305,4 +305,7 @@ main > #themes > .wrap > .fill { display: flex; flex-direction: column; }
 @media (max-width: 1023px) {
   #themes .cf-win__file { display: none; }
   #themes .cf-win__bar { justify-content: flex-end; }
+  /* four looks on one line at phone width: the names stay whole and the buttons share the row */
+  #themes .cf-demo__tabs { flex: 1 1 auto; gap: 6px; }
+  #themes .cf-win__btn { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; }
 }

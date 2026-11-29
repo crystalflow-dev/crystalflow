@@ -3,13 +3,33 @@
 import 'reflect-metadata';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
+import type { ComponentProps } from 'react';
+import type { WorkflowBuilder as Builder } from '@crystalflow/react';
 import Code from '@/components/next/Code';
 import { demoNodes } from '@/lib/demoNodes';
 import { demoWorkflow } from '@/lib/demoWorkflow';
 import { looks } from '@/lib/looks';
+import type { Look } from '@/lib/looks';
 
-const WorkflowBuilder = dynamic(
-  () => import('@crystalflow/react').then((mod) => mod.WorkflowBuilder),
+type LookBuilderProps = Omit<ComponentProps<typeof Builder>, 'theme'> & { look: Look };
+
+/**
+ * The builder in one look. A look with colours of its own becomes a theme through the library's
+ * createTheme, which loads with the builder so the page does not carry the library before it is needed.
+ */
+const LookBuilder = dynamic(
+  () =>
+    import('@crystalflow/react').then((mod) => {
+      const themes = new Map<Look['id'], ReturnType<typeof mod.createTheme>>();
+      const themeOf = (look: Look) => {
+        if (!look.colors) return look.theme;
+        if (!themes.has(look.id)) themes.set(look.id, mod.createTheme(look.theme, look.colors));
+        return themes.get(look.id);
+      };
+      return function InLook({ look, ...props }: LookBuilderProps) {
+        return <mod.WorkflowBuilder {...props} theme={themeOf(look)} />;
+      };
+    }),
   { ssr: false }
 );
 
@@ -74,7 +94,7 @@ export default function Themes() {
           </h2>
           <p>
             Light and dark themes are built in. A render prop replaces the body of every node with a
-            component of your own.
+            component of your own, and a theme of your own recolours the rest.
           </p>
         </div>
         <div className="fill">
@@ -98,11 +118,11 @@ export default function Themes() {
               </div>
             </div>
             <div className="cf-themes__builder">
-              <WorkflowBuilder
+              <LookBuilder
                 nodes={demoNodes as never}
                 initialWorkflow={demoWorkflow}
                 key={look.ownNodes ? 'own' : 'built-in'}
-                theme={look.theme}
+                look={look}
                 renderNodeContent={look.ownNodes ? (MyNode as never) : undefined}
                 showToolbar={false}
                 showJsonEditor={false}
