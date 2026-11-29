@@ -2,6 +2,13 @@
 
 .nav__logo img { display: block; height: 28px; width: auto; }
 /* the logo and the toggle's icon follow the scheme on screen: the system's, unless the visitor chose one */
+/* eight words in the bar: on a small laptop the logo and the buttons take only their own width and the
+   words sit closer, so the last word stays clear of the buttons. The words are then centred in the room left. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  header.nav--centre .nav__bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-4); }
+  header.nav--centre .nav__link { padding: 0 6px; }
+  header.nav--centre .nav__link::before, header.nav--centre .nav__link[aria-current="page"]::after { left: 6px; right: 6px; }
+}
 .nav__logo .cf-logo--dark, .cf-theme .cf-theme__sun { display: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-scheme="light"]) .nav__logo .cf-logo--light, :root:not([data-scheme="light"]) .cf-theme .cf-theme__moon { display: none; }

@@ -24,6 +24,16 @@ function Logo({ href }: { href: string }) {
   );
 }
 
+/** The homepage's sections the header links to, in the order the page shows them. */
+export const sections = [
+  { id: 'workflow', label: 'Workflow' },
+  { id: 'engine', label: 'Engine' },
+  { id: 'uses', label: 'Uses' },
+  { id: 'themes', label: 'Themes' },
+  { id: 'start', label: 'Setup' },
+  { id: 'roadmap', label: 'Roadmap' },
+] as const;
+
 type Where = {
   /** the demo page: its link is marked as the current page */
   onDemo?: boolean;
@@ -42,26 +52,13 @@ export function SiteNav({ onDemo = false, offHome = onDemo }: Where) {
         </a>
         <Logo href={offHome ? '/' : '#top'} />
         <nav className="nav__links" aria-label="Main">
-          <div className="nav__item">
-            <a className="nav__link" href={`${home}#workflow`}>
-              Workflow
-            </a>
-          </div>
-          <div className="nav__item">
-            <a className="nav__link" href={`${home}#uses`}>
-              Uses
-            </a>
-          </div>
-          <div className="nav__item">
-            <a className="nav__link" href={`${home}#start`}>
-              Setup
-            </a>
-          </div>
-          <div className="nav__item">
-            <a className="nav__link" href={`${home}#roadmap`}>
-              Roadmap
-            </a>
-          </div>
+          {sections.map((section) => (
+            <div className="nav__item" key={section.id}>
+              <a className="nav__link" href={`${home}#${section.id}`}>
+                {section.label}
+              </a>
+            </div>
+          ))}
           <div className="nav__item">
             <a className="nav__link" href="/demo/" aria-current={onDemo ? 'page' : undefined}>
               Demo

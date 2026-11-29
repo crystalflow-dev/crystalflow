@@ -1,7 +1,24 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SiteNav } from '../SiteChrome';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { SiteNav, sections } from '../SiteChrome';
 
 describe('SiteNav', () => {
+  it('links to every section of the homepage, in the order the page shows them', () => {
+    const html = renderToStaticMarkup(<SiteNav />);
+    const linked = [...html.matchAll(/class="nav__link" href="#([\w-]+)"/g)].map((m) => m[1]);
+    expect(linked).toEqual(['workflow', 'engine', 'uses', 'themes', 'start', 'roadmap']);
+    expect(linked).toEqual(sections.map((section) => section.id));
+  });
+
+  it('links only to sections that exist', () => {
+    const dir = join(__dirname, '..');
+    const source = ['ThreeForms', 'Execution', 'Uses', 'Themes', 'QuickStart', 'RoadmapRows']
+      .map((name) => readFileSync(join(dir, `${name}.tsx`), 'utf8'))
+      .join('\n');
+    for (const section of sections) expect(source).toContain(`id="${section.id}"`);
+  });
+
   it('links to its own sections on the homepage', () => {
     const html = renderToStaticMarkup(<SiteNav />);
     expect(html).toContain('href="#workflow"');
