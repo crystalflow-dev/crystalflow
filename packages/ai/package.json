@@ -1,0 +1,86 @@
+{
+  "name": "@crystalflow/ai",
+  "version": "0.1.0",
+  "description": "LLM nodes and providers for CrystalFlow",
+  "main": "dist/cjs/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "node": "./dist/cjs/index.js",
+      "import": "./dist/index.js",
+      "require": "./dist/cjs/index.js",
+      "default": "./dist/index.js"
+    },
+    "./anthropic": {
+      "types": "./dist/anthropic.d.ts",
+      "node": "./dist/cjs/anthropic.js",
+      "import": "./dist/anthropic.js",
+      "require": "./dist/cjs/anthropic.js",
+      "default": "./dist/anthropic.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "node": "./dist/cjs/server.js",
+      "import": "./dist/server.js",
+      "require": "./dist/cjs/server.js",
+      "default": "./dist/server.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "anthropic": [
+        "dist/anthropic.d.ts"
+      ],
+      "server": [
+        "dist/server.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "test": "cd ../.. && npm test -- --testPathPatterns=packages/ai",
+    "test:watch": "cd ../.. && npm test -- --testPathPatterns=packages/ai --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "workflow",
+    "llm",
+    "ai",
+    "anthropic",
+    "claude"
+  ],
+  "author": "CrystalFlow Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crystalflow-dev/crystalflow.git",
+    "directory": "packages/ai"
+  },
+  "homepage": "https://crystalflow.dev",
+  "bugs": "https://github.com/crystalflow-dev/crystalflow/issues",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  },
+  "peerDependencies": {
+    "@crystalflow/core": "^0.1.0",
+    "@crystalflow/types": "^0.1.0",
+    "reflect-metadata": "^0.2.0"
+  },
+  "devDependencies": {
+    "@crystalflow/core": "*",
+    "@crystalflow/types": "*",
+    "@types/node": "^20.0.0",
+    "reflect-metadata": "^0.2.0",
+    "typescript": "^5.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

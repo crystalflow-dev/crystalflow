@@ -357,6 +357,25 @@ export abstract class Node {
   }
 
   /**
+   * Get a run-time service passed to `executor.execute(workflow, { services })`
+   * Only available while the node is executing.
+   *
+   * @returns The service, or `undefined` when none is registered or the node is not running
+   *
+   * @example
+   * ```typescript
+   * async execute() {
+   *   const llm = this.getService<LLMProvider>('llm');
+   *   if (!llm) throw new Error("No LLM provider registered under service 'llm'");
+   *   const response = await llm.complete(request, { signal: this.abortSignal });
+   * }
+   * ```
+   */
+  protected getService<T = unknown>(name: string): T | undefined {
+    return this._executionContext?.getService<T>(name);
+  }
+
+  /**
    * Check if execution has been cancelled
    * Long-running nodes should call this periodically to respect cancellation requests
    *

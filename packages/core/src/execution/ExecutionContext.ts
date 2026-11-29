@@ -48,17 +48,20 @@ export class ExecutionContext {
   private _cancellationReason?: CancellationReason;
   private _cancelledAt?: Date;
   private _executionPlan?: ExecutionPlan;
+  private _services: Map<string, unknown>;
 
   constructor(
     executionId: ExecutionId,
     workflowId: WorkflowId,
-    variables?: Record<string, unknown>
+    variables?: Record<string, unknown>,
+    services?: Record<string, unknown>
   ) {
     this._executionId = executionId;
     this._workflowId = workflowId;
     this._status = ExecutionStatus.Pending;
     this._startTime = new Date();
     this._variables = new Map(Object.entries(variables || {}));
+    this._services = new Map(Object.entries(services || {}));
     this._nodeResults = new Map();
     this._abortController = new AbortController();
   }
@@ -176,6 +179,21 @@ export class ExecutionContext {
    */
   getVariables(): Record<string, unknown> {
     return Object.fromEntries(this._variables);
+  }
+
+  /**
+   * Get a run-time service passed through `ExecutionOptions.services`
+   * @returns The service, or `undefined` when none is registered under `name`
+   */
+  getService<T = unknown>(name: string): T | undefined {
+    return this._services.get(name) as T | undefined;
+  }
+
+  /**
+   * Check whether a run-time service is registered under `name`
+   */
+  hasService(name: string): boolean {
+    return this._services.has(name);
   }
 
   /**
