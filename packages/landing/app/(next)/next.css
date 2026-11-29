@@ -1,0 +1,308 @@
+/* Page CSS for /next: only what sits inside the hero's window. Everything else is the kit in public/assets. */
+
+.nav__logo img { display: block; height: 28px; width: auto; }
+/* the logo and the toggle's icon follow the scheme on screen: the system's, unless the visitor chose one */
+.nav__logo .cf-logo--dark, .cf-theme .cf-theme__sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme="light"]) .nav__logo .cf-logo--light, :root:not([data-scheme="light"]) .cf-theme .cf-theme__moon { display: none; }
+  :root:not([data-scheme="light"]) .nav__logo .cf-logo--dark, :root:not([data-scheme="light"]) .cf-theme .cf-theme__sun { display: block; }
+}
+:root[data-scheme="dark"] .nav__logo .cf-logo--light, :root[data-scheme="dark"] .cf-theme .cf-theme__moon { display: none; }
+:root[data-scheme="dark"] .nav__logo .cf-logo--dark, :root[data-scheme="dark"] .cf-theme .cf-theme__sun { display: block; }
+.cf-theme {
+  display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0;
+  color: var(--ink); background: none; border: 1px solid color-mix(in oklab, var(--p-ink) 16%, transparent); border-radius: var(--r-btn); cursor: pointer;
+}
+.cf-theme:hover { background: color-mix(in oklab, var(--p-ink) 7%, transparent); }
+.cf-theme:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.cf-theme svg { display: block; }
+
+.cf-win {
+  --u-bg: var(--p-bg); --u-ink: var(--p-ink); --u-muted: var(--p-muted);
+  --u-border: color-mix(in oklab, var(--p-ink) 14%, transparent);
+  --u-line: color-mix(in oklab, var(--p-ink) 9%, transparent);
+  --u-line-2: color-mix(in oklab, var(--p-ink) 16%, transparent);
+  --u-fill: color-mix(in oklab, var(--p-ink) 3.5%, var(--p-bg));
+  --u-fill-2: color-mix(in oklab, var(--p-ink) 7%, var(--p-bg));
+  --u-tint: color-mix(in oklab, var(--p-accent) 10%, var(--p-bg));
+  display: flex; flex-direction: column; height: 100%; min-height: 0;
+  background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--r-lg); overflow: hidden;
+  font-family: var(--font-text);
+}
+.cf-win__bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--u-line); background: var(--u-fill);
+}
+.cf-win__file { font-family: var(--font-mono); font-size: 13px; color: var(--u-muted); }
+.cf-win .cf-win__btn {
+  min-height: 32px; padding: 0 12px; border: 1px solid var(--u-line-2); border-radius: var(--r-sm);
+  background: var(--u-bg); font-size: 13px; font-weight: 500; color: var(--u-ink); cursor: pointer;
+}
+.cf-win .cf-win__btn:hover { background: var(--u-fill-2); }
+.cf-win .cf-win__btn:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.cf-win .cf-win__btn[aria-pressed="true"] { border-color: var(--p-accent); color: var(--p-accent); }
+.cf-win .cf-win__btn--run { background: var(--u-ink); border-color: var(--u-ink); color: var(--u-bg); }
+.cf-win .cf-win__btn--run:hover { background: color-mix(in oklab, var(--u-ink) 82%, var(--u-bg)); }
+
+.cf-code {
+  margin: 0; padding: 16px 0; flex: none; overflow: hidden;
+  font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--u-ink);
+  border-bottom: 1px solid var(--u-line);
+}
+.cf-code code { font: inherit; display: block; }
+.cf-line { display: block; padding: 0 16px; white-space: pre; border-left: 2px solid transparent; }
+.cf-line--new { background: var(--u-tint); border-left-color: var(--p-accent); }
+
+/* code colours, one set for every snippet on the page. Decorators carry the accent because they are what
+   CrystalFlow adds to a class; strings take the one warm tone on the page, the accent's opposite; keywords are
+   the ink a step heavier and punctuation steps back to the muted grey. Green stays out: it means "ran" here. */
+.cf-tok--dec { color: var(--p-accent); }
+.cf-tok--kw { font-weight: 500; }
+.cf-tok--str, .cf-tok--num { color: var(--cf-warm); }
+.cf-tok--punct, .cf-tok--com { color: var(--p-muted); }
+
+.cf-canvas { position: relative; flex: 1 1 0; min-height: 200px; }
+.cf-canvas > * { position: absolute; inset: 0; }
+.cf-run { position: absolute; z-index: 5; right: 8px; bottom: 8px; }
+
+.cf-node { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-width: 104px; padding: 10px 14px; font-family: var(--font-text); }
+.cf-node__label { font-size: 13px; font-weight: 500; }
+.cf-node__value { font-family: var(--font-mono); font-size: 13px; color: var(--u-muted); }
+.cf-node[data-status="success"] .cf-node__value { color: var(--cf-ok); font-weight: 500; }
+
+@media (max-width: 1023px) {
+  .cf-line:not(.cf-line--key) { display: none; }
+  .cf-code { padding: 12px 0; }
+  .cf-line { white-space: pre; overflow: hidden; text-overflow: clip; }
+}
+
+/* the kit caps every svg at its parent's width; React Flow's edge layer has none, so its lines vanish */
+.cf-canvas svg { max-width: none; }
+
+/* React Flow removes its focus outlines; the canvas keeps the page's ring */
+.cf-canvas .react-flow__node.selectable:focus-visible,
+.cf-canvas .react-flow__edge:focus-visible,
+.cf-canvas .react-flow__nodesselection-rect:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+
+@media (max-width: 639px) {
+  .cf-win .cf-win__btn { min-height: 44px; }
+}
+
+/* a phone's first screen has room for the canvas only: the class is one tap away on a wider screen */
+@media (max-width: 639px) {
+  .cf-code { display: none; }
+}
+
+/* the three forms. From 1024px the section holds the screen while the page scrolls through its three steps:
+   each step gets a whole screen of scroll, so a flick of the wheel cannot pass one, and the line
+   beside the open step fills as its share is used up. Below that, and under reduced motion, nothing is held. */
+.cf-forms { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.cf-forms__step {
+  position: relative; display: grid; gap: var(--s-2); width: 100%; padding: var(--s-4) var(--s-5); text-align: left; font: inherit; color: var(--p-muted);
+  background: none; border: 0; cursor: pointer; transition: color 240ms ease;
+}
+.cf-forms__step::before, .cf-forms__step::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; }
+.cf-forms__step::before { background: color-mix(in oklab, var(--p-ink) 14%, transparent); }
+.cf-forms__step::after { background: var(--p-accent); transform-origin: top; transform: scaleY(0); }
+.cf-forms__step[data-done]::after { transform: scaleY(1); }
+.cf-forms__step[aria-pressed="true"] { color: var(--p-ink); }
+.cf-forms__step[aria-pressed="true"]::after { transform: scaleY(var(--cf-fill, 1)); }
+.cf-forms__step:hover { color: var(--p-ink); }
+.cf-forms__step:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.cf-forms__title { font-size: var(--t-lead); font-weight: 500; line-height: 1.3; color: var(--p-ink); }
+.cf-forms__line { font-size: var(--t-body); line-height: 1.6; }
+.cf-forms__frame { position: relative; height: 440px; }
+.cf-forms__pane { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 280ms ease, visibility 0s linear 280ms; }
+.cf-forms__pane[data-on] { opacity: 1; visibility: visible; transition: opacity 280ms ease; }
+.cf-forms__inline { display: none; }
+@media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  main > #workflow.section { height: 400svh; padding-top: 0; padding-bottom: 0; }
+  main > #workflow.section > .wrap { position: sticky; top: 0; height: 100svh; box-sizing: border-box; padding-top: var(--padt); padding-bottom: var(--padb); }
+}
+/* below the split there is no window beside the steps: each step carries its own, and nothing needs a tap */
+@media (max-width: 1023px) {
+  #workflow { --h: 2; --hm: 2; }
+  .cf-forms__frame { display: none; }
+  .cf-forms__inline { display: block; margin-top: var(--s-3); }
+  .cf-forms { gap: var(--s-6); }
+  .cf-forms__step, .cf-forms__step:hover { padding: 0; color: var(--p-ink); cursor: default; }
+  .cf-forms__step::before, .cf-forms__step::after { display: none; }
+}
+.cf-pane {
+  display: flex; flex-direction: column; width: 100%; height: 100%;
+  background: var(--p-bg); border: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); border-radius: var(--r-md); overflow: hidden;
+}
+.cf-pane__bar { padding: 10px 16px; font-family: var(--font-mono); font-size: 13px; color: var(--p-muted); background: color-mix(in oklab, var(--p-ink) 3.5%, var(--p-bg)); border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 9%, transparent); }
+.cf-pane__code { margin: 0; padding: 16px; font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--p-ink); white-space: pre; }
+.cf-pane__canvas { width: 100%; height: auto; flex: 1 1 auto; max-width: none; font-family: var(--font-text); font-size: 13px; }
+.cf-pane__dots { color: var(--p-ink); }
+.cf-pane__canvas pattern circle { fill: color-mix(in oklab, var(--p-ink) 16%, transparent); }
+.cf-pane__edge { fill: none; stroke: color-mix(in oklab, var(--p-ink) 30%, transparent); stroke-width: 1.5; }
+.cf-pane__node rect { fill: var(--p-bg); stroke: color-mix(in oklab, var(--p-ink) 18%, transparent); stroke-width: 1.5; }
+.cf-pane__node text { fill: var(--p-ink); font-weight: 500; }
+.cf-pane__node .cf-pane__val { fill: var(--p-muted); font-family: var(--font-mono); font-weight: 400; }
+.cf-pane__node--on rect { stroke: var(--p-accent); }
+.cf-pane__port circle { fill: var(--p-accent); }
+@media (max-width: 639px) {
+  .cf-pane__bar { padding: 6px 12px; }
+  .cf-pane__code { padding: 10px 12px; }
+}
+/* the narrowest phones: the JSON's longest line still ends inside its window */
+@media (max-width: 359px) {
+  .cf-forms > li { min-width: 0; }
+  .cf-pane__code { font-size: 11px; line-height: 18px; }
+}
+
+/* the uses section: the example workflow's window fills the split's frame */
+.cf-usesframe { padding: 0; border: 0; background: none; }
+.cf-usesframe .cf-pane__canvas { background: radial-gradient(color-mix(in oklab, var(--p-ink) 16%, transparent) 1px, transparent 1.5px) 0 0 / 16px 16px; }
+
+/* quick start: three code windows of one height */
+.cf-steppane { height: 360px; margin-top: var(--s-4); }
+/* stacked, the three steps are as tall as their code and the section grows with them */
+@media (max-width: 1023px) { .cf-steppane { height: auto; } }
+
+/* roadmap: the status of a phase; green means built, as on the canvas */
+.cf-status { font-size: var(--t-small); color: var(--p-muted); }
+.cf-status[data-status="Done"] { color: var(--cf-ok); font-weight: 500; }
+.cf-status[data-status="In progress"] { color: var(--p-accent); font-weight: 500; }
+
+/* a screen shorter than what a section holds (a small phone, a landscape tablet, a laptop with a low window):
+   the section is at least its screens and grows with its content, so nothing lies over the section below.
+   Up to 1279px the kit already lets sections grow; only the block that fills the rest of the screen must not
+   shrink under its content. From 1280px sections are a fixed height, so a low window gets the same treatment. */
+@media (max-width: 1279px) {
+  main > :is(#workflow, #engine, #uses, #themes) > .wrap > .fill, #uses .grid.fill > .frame--fill { flex: 1 0 auto; }
+}
+/* stacked under the words, the hero's window keeps room for its bar, its canvas and the Run button */
+@media (max-width: 639px) { main > .hero--split .hero__media { min-height: 300px; } }
+@media (min-width: 640px) and (max-width: 1023px) { main > .hero--split .hero__media { min-height: 400px; } }
+@media (min-width: 1280px) and (max-height: 759px) {
+  main > section.section:not(.hero) { display: flex; flex-direction: column; height: auto; min-height: calc(var(--h, 1) * 100svh); }
+  main > section.section:not(.hero) > .wrap { flex: 1 0 auto; height: auto; }
+  main > section.section:not(.hero) > .wrap > .fill { flex: 1 0 auto; }
+}
+/* the hero does the same on a low screen wider than a phone (the kit covers the phone) */
+@media (min-width: 640px) and (max-height: 759px) {
+  main > section.hero { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; height: auto; min-height: 100svh; }
+  main > section.hero > .wrap { height: auto; }
+}
+@media (min-width: 1024px) and (max-height: 759px) {
+  main > .hero--split .hero__media { min-height: 460px; }
+}
+
+/* the demo page is a tool page: one screen, a one-line heading under the nav and the window edge to edge below it */
+main > section.cf-demo { display: flex; flex-direction: column; height: 100svh; min-height: 560px; padding: var(--nav) 0 0; }
+main > section.cf-demo > .wrap { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; }
+.cf-demo__head { display: flex; align-items: baseline; gap: 8px 24px; flex-wrap: wrap; padding: 12px var(--gut); }
+.cf-demo__head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.cf-demo__head p { margin: 0; font-size: 14px; line-height: 20px; color: var(--p-muted); }
+@media (max-width: 1023px) { .cf-demo__head p { display: none; } }
+/* the way to the other example, at the end of the title's line */
+.cf-demo__more { margin-left: auto; padding: 6px 12px; border: 1px solid color-mix(in oklab, var(--p-ink) 16%, transparent); border-radius: var(--r-btn); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--p-ink); text-decoration: none; white-space: nowrap; }
+.cf-demo__more::after { content: " \2192"; }
+.cf-demo__more:hover { border-color: var(--p-accent); color: var(--p-accent); }
+.cf-demo__more:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+/* The advanced example's own look. It reads the builder's theme colours, so it follows light and dark. */
+.cf-adv__note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1023px) { .cf-adv__note { display: none; } .cf-adv__note + .cf-demo__tabs { margin-left: auto; } }
+.cf-adv .cf-adv-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--color-border-light); background: var(--color-bg-primary); color: var(--color-text-primary); font-family: var(--font-text); font-size: 13px; overflow-x: auto; }
+.cf-adv .cf-adv-bar__name { font-weight: 600; white-space: nowrap; }
+.cf-adv .cf-adv-bar__count { margin-right: auto; font-family: var(--font-mono); font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; }
+.cf-adv .cf-adv-bar button { min-height: 32px; padding: 0 12px; border: 1px solid var(--color-border-light); border-radius: 999px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.cf-adv .cf-adv-bar button:hover { border-color: var(--color-text-secondary); }
+.cf-adv .cf-adv-bar button:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.cf-adv .cf-adv-bar .cf-adv-bar__run { border-color: #2a41ff; background: #2a41ff; color: #fff; font-weight: 600; }
+.cf-adv .cf-adv-bar .cf-adv-bar__run:disabled { opacity: 0.5; cursor: not-allowed; }
+.cf-adv .react-flow__node-custom { min-width: 0; border-width: 1px; border-radius: 14px; }
+.cf-adv .cf-adv-node { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; width: 216px; padding: 10px 14px; font-family: var(--font-text); }
+.cf-adv .cf-adv-node::before { content: ""; grid-row: span 2; width: 10px; height: 28px; border-radius: 5px; background: var(--mark, var(--color-text-tertiary)); }
+.cf-adv .cf-adv-node__label { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-text-primary); }
+.cf-adv .cf-adv-node__line { font-size: 11.5px; line-height: 16px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-adv .cf-adv-node.execution-success .cf-adv-node__line { color: var(--color-text-primary); font-family: var(--font-mono); font-size: 11px; }
+.cf-adv .cf-adv-item { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.cf-adv .cf-adv-item::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mark, var(--color-text-tertiary)); }
+@media (max-width: 639px) { .cf-demo__head h1 { font-size: 17px; line-height: 24px; } }
+.cf-demo__win { flex: 1 1 0; height: auto; border-width: 1px 0; border-radius: 0; }
+.cf-demo__tabs { display: flex; gap: 8px; }
+.cf-demo__builder { position: relative; flex: 1 1 0; min-height: 0; }
+.cf-demo__builder > * { position: absolute; inset: 0; }
+/* the builder's fullscreen mode is position: fixed with no ground of its own: give it one, and keep
+   the wrap out of the kit's z-index: 1 layer, which holds it under the nav */
+main > section.cf-demo > .wrap { z-index: auto; }
+.cf-demo__builder > * { background: var(--u-bg); }
+.cf-demo__builder svg { max-width: none; }
+.cf-demo__code { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.cf-demo__files { display: flex; gap: 4px; padding: 0 8px; overflow-x: auto; border-bottom: 1px solid var(--u-line); }
+.cf-demo__file {
+  flex: none; min-height: 40px; padding: 0 12px; font-family: var(--font-mono); font-size: 13px; color: var(--u-muted);
+  background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer;
+}
+.cf-demo__file:hover { color: var(--u-ink); }
+.cf-demo__file[aria-pressed="true"] { color: var(--u-ink); border-bottom-color: var(--p-accent); }
+.cf-demo__file:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -2px; }
+.cf-demo__code .cf-pane__code { flex: 1 1 0; min-height: 0; overflow: auto; }
+.cf-demo__code .cf-pane__code:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -2px; }
+
+/* the engine section: one window, the workflow's nodes on the left in run order and the executor's events
+   on the right as they arrive. Green means "ran", as on the canvas; the accent marks the node running now. */
+/* the window fills what the section leaves; where the section has no fixed height (under 1280px) the body
+   still keeps room for the ten lines of a full run, so it neither collapses nor grows as lines arrive */
+main > #engine > .wrap > .fill { display: flex; flex-direction: column; }
+#engine .fill > .cf-win { flex: 1 1 auto; height: auto; }
+.cf-engine .cf-engine__body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); flex: 1 1 auto; min-height: 320px; }
+.cf-engine .cf-engine__nodes { display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; border-right: 1px solid var(--u-line); }
+.cf-engine .cf-engine__node { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--u-line); transition: background-color 200ms ease; }
+.cf-engine .cf-engine__node:last-child { border-bottom: 0; }
+/* the line that joins one node's dot to the next */
+.cf-engine .cf-engine__node:not(:last-child)::after { content: ""; position: absolute; left: 28.5px; top: calc(50% + 9px); width: 1px; height: calc(100% - 18px); background: var(--u-line-2); }
+.cf-engine .cf-engine__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--u-line-2); background: var(--u-bg); transition: background-color 200ms ease, border-color 200ms ease; }
+.cf-engine .cf-engine__label { font-size: 15px; font-weight: 500; color: var(--u-ink); }
+.cf-engine .cf-engine__out { margin-left: auto; font-family: var(--font-mono); font-size: 13px; color: var(--u-muted); text-align: right; }
+.cf-engine .cf-engine__node[data-status="running"] { background: var(--u-tint); }
+.cf-engine .cf-engine__node[data-status="running"] .cf-engine__dot { border-color: var(--p-accent); background: var(--p-accent); }
+.cf-engine .cf-engine__node[data-status="running"] .cf-engine__out { color: var(--p-accent); }
+.cf-engine .cf-engine__node[data-status="done"] .cf-engine__dot { border-color: var(--cf-ok); background: var(--cf-ok); }
+.cf-engine .cf-engine__node[data-status="done"] .cf-engine__out { color: var(--cf-ok); font-weight: 500; }
+.cf-engine .cf-engine__node[data-status="skipped"] .cf-engine__label { color: var(--u-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .cf-engine .cf-engine__node[data-status="running"] .cf-engine__dot { animation: cf-engine-pulse 900ms ease-in-out infinite; }
+}
+@keyframes cf-engine-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--p-accent) 22%, transparent); } }
+.cf-engine .cf-engine__log { margin: 0; padding: 16px 0; list-style: none; overflow: auto; font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--u-ink); background: var(--u-fill); }
+.cf-engine .cf-engine__log:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -2px; }
+.cf-engine .cf-engine__line { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 16px; padding: 2px 24px; }
+.cf-engine .cf-engine__at { color: var(--u-muted); text-align: right; }
+.cf-engine .cf-engine__detail, .cf-engine .cf-engine__line--hint { color: var(--u-muted); }
+.cf-engine .cf-engine__line[data-event="onNodeComplete"] .cf-engine__name { color: var(--cf-ok); }
+.cf-engine .cf-engine__line[data-event="onCancellation"] .cf-engine__name { color: var(--cf-warm); }
+.cf-engine .cf-engine__line:is([data-event="beforeExecute"], [data-event="afterExecute"]) .cf-engine__name { font-weight: 500; }
+/* stacked: the nodes keep their rows and the log gets a fixed window under them */
+@media (max-width: 1023px) {
+  /* the window is as tall as its rows here, so the body must not shrink to the nothing a 0 basis gives it */
+  .cf-engine .cf-engine__body { grid-template-columns: minmax(0, 1fr); flex: none; }
+  .cf-engine .cf-engine__nodes { border-right: 0; border-bottom: 1px solid var(--u-line); }
+  .cf-engine .cf-engine__node { padding: 14px 16px; }
+  .cf-engine .cf-engine__node:not(:last-child)::after { left: 20.5px; }
+  .cf-engine .cf-engine__log { height: 248px; padding: 12px 0; }
+  .cf-engine .cf-engine__line { grid-template-columns: 8ch minmax(0, 1fr); gap: 12px; padding: 2px 16px; }
+  #engine .cf-win__file { display: none; }
+  #engine .cf-win__bar { justify-content: flex-end; }
+}
+
+/* the themes section: one live builder, restyled by the buttons in its bar */
+main > #themes > .wrap > .fill { display: flex; flex-direction: column; }
+#themes .fill > .cf-win { flex: 1 1 auto; height: auto; }
+.cf-themes__builder { position: relative; flex: 1 1 auto; min-height: 400px; }
+/* the builder paints its own theme whatever the page around it wears: the library's colours, not the page's */
+.cf-themes__builder > * { position: absolute; inset: 0; background: var(--color-bg-primary); color: var(--color-text-primary); }
+.cf-themes__builder svg { max-width: none; }
+.cf-look { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; min-width: 216px; padding: 12px 14px; border-radius: 6px; background: #14161c; color: #f4f5f7; font-family: var(--font-text); }
+.cf-look__badge { grid-row: span 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--look, #2b45ff); color: #fff; font-size: 15px; font-weight: 700; }
+.cf-look__category { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa0ae; }
+.cf-look__label { font-size: 14px; font-weight: 600; }
+.cf-look__ports { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #2a2e38; font-family: var(--font-mono); font-size: 10.5px; color: #b6bcc8; }
+@media (max-width: 1023px) {
+  #themes .cf-win__file { display: none; }
+  #themes .cf-win__bar { justify-content: flex-end; }
+}
