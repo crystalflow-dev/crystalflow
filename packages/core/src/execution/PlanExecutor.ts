@@ -42,18 +42,14 @@ export class PlanExecutor {
     context: ExecutionContext,
     executor: Executor
   ): Promise<void> {
-    // Execute each step sequentially
     for (let i = 0; i < plan.steps.length; i++) {
       this._currentStepIndex = i;
       const step = plan.steps[i];
 
-      // Check cancellation before each step
       if (context.isCancelled()) {
-        // Throw appropriate error based on cancellation reason
         const reason = context.cancellationReason || CancellationReason.Timeout;
         const cancelledAt = context.cancelledAt || new Date();
 
-        // Emit cancellation event
         await executor.emitAsync('onCancellation', context.executionId, reason, cancelledAt);
 
         switch (reason) {
@@ -89,7 +85,6 @@ export class PlanExecutor {
         }
       }
 
-      // Execute the step based on its type
       await this.executeStep(step, workflow, context, executor);
     }
   }
@@ -104,7 +99,6 @@ export class PlanExecutor {
     context: ExecutionContext,
     executor: Executor
   ): Promise<void> {
-    // Emit step start event
     await executor.emitAsync('onStepStart', step.id, step.type);
 
     try {
@@ -145,12 +139,9 @@ export class PlanExecutor {
         }
       }
 
-      // Emit step complete event
       await executor.emitAsync('onStepComplete', step.id, step.type);
     } catch (error) {
-      // Emit step error event
       await executor.emitAsync('onStepError', step.id, step.type, error as Error);
-      // Re-throw to propagate error
       throw error;
     }
   }
@@ -175,7 +166,6 @@ export class PlanExecutor {
       });
     }
 
-    // Delegate to Executor's executeNode method
     await executor.executeNode(node, workflow, context);
   }
 
@@ -206,7 +196,6 @@ export class PlanExecutor {
       });
     }
 
-    // Check if node implements IConditionalNode interface
     if (typeof (node as Partial<IConditionalNode>).evaluateCondition !== 'function') {
       throw new ExecutionError(
         `Node ${nodeId} does not implement IConditionalNode interface (missing evaluateCondition method)`,
@@ -217,21 +206,16 @@ export class PlanExecutor {
       );
     }
 
-    // 1. Execute the conditional node to update its state
     await executor.executeNode(node, workflow, context);
 
-    // 2. Call evaluateCondition() to determine which branch to take
     const activeOutputPort: string = (node as Node & IConditionalNode).evaluateCondition();
 
-    // 3. Find the matching branch
     let selectedBranch = step.branches.find((branch) => branch.condition === activeOutputPort);
 
-    // 4. If no branch matches, try default branch
     if (!selectedBranch && step.defaultBranch) {
       selectedBranch = step.defaultBranch;
     }
 
-    // 5. If still no branch, throw error
     if (!selectedBranch) {
       throw new ExecutionError(
         `No matching branch found for condition '${activeOutputPort}' in conditional node ${nodeId}`,
@@ -242,15 +226,12 @@ export class PlanExecutor {
       );
     }
 
-    // 6. Emit branch enter event
     await executor.emitAsync('onBranchEnter', nodeId, selectedBranch.id, selectedBranch.condition);
 
-    // 7. Recursively execute the selected branch's steps
     for (const branchStep of selectedBranch.steps) {
       await this.executeStep(branchStep, workflow, context, executor);
     }
 
-    // 8. Emit branch exit event
     await executor.emitAsync('onBranchExit', nodeId, selectedBranch.id);
   }
 
