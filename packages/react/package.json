@@ -1,6 +1,6 @@
 {
   "name": "@crystalflow/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React components for CrystalFlow workflow builder",
   "main": "dist/index.cjs",
   "module": "dist/index.js",
