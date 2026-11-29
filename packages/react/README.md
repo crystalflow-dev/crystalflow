@@ -22,8 +22,10 @@ This package provides production-ready React components that bridge your decorat
 ## Installation
 
 ```bash
-npm install @crystalflow/react @crystalflow/core @crystalflow/types react react-dom @xyflow/react
+npm install @crystalflow/react @crystalflow/core @crystalflow/types react react-dom @xyflow/react@12
 ```
+
+CrystalFlow is built on React Flow 12. `@xyflow/react` 13 is not supported yet, so the command pins version 12.
 
 ## Quick Start
 
