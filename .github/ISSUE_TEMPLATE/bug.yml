@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in CrystalFlow does not work as documented.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Two or three sentences. What is wrong, and where (package, file or API)?
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - core
+        - react
+        - types
+        - landing
+        - docs-site
+        - examples
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: current-behaviour
+    attributes:
+      label: Current behaviour
+      description: Steps to reproduce, what you expected, and what happened instead. Include a code sample if you can.
+      placeholder: |
+        1. Define a node with ...
+        2. Run the workflow
+        3. Expected ..., got ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The package version, for example @crystalflow/react 0.1.1.
+    validations:
+      required: true
+  - type: textarea
+    id: why-it-matters
+    attributes:
+      label: Why it matters
+      description: Who is affected, and what it costs them.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything else. Workarounds, related issues or pull requests.
