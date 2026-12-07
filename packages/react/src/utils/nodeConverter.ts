@@ -104,6 +104,8 @@ export function convertNodeToReactFlow(
       description: metadata.description,
       icon: metadata.icon,
       color: metadata.color,
+      // the engine's own test for a node that chooses a branch (IConditionalNode)
+      branching: typeof nodeClass.prototype.evaluateCondition === 'function',
       inputs,
       outputs,
       properties,

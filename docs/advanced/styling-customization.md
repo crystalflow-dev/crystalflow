@@ -714,6 +714,42 @@ Style nodes differently based on their category using CSS attribute selectors or
 }
 ```
 
+### Control Flow Nodes
+
+A node that chooses a branch is drawn differently from other nodes. Instead of a colored header
+over unnamed handles, it has a tinted header with a fork mark, then one named row per port, each
+carrying its own handle. A wire is seen to leave from `Then` or from a Switch case, and the node
+grows by one row per branch.
+
+The builder treats a node as control flow when its class implements `evaluateCondition()`
+(`IConditionalNode`), which is the same test the engine uses. The built-in If and Switch nodes
+qualify, and so does any branching node you write. There is nothing to configure.
+
+| Class                    | Element                                    |
+| ------------------------ | ------------------------------------------ |
+| `.node-content--branch`  | The content of a control flow node         |
+| `.node-branch-mark`      | The fork mark in the header                |
+| `.node-header-type`      | The node type, at the end of the header    |
+| `.node-rows--inputs`     | The group of input rows                    |
+| `.node-rows--outputs`    | The group of output rows                   |
+| `.node-row`              | One port: its label and its handle         |
+
+```css
+/* Give the fork mark and the output rows your own color */
+.node-content--branch .node-branch-mark {
+  color: #7c3aed;
+}
+
+.node-content--branch .node-row--output {
+  font-weight: 600;
+}
+```
+
+If you pass `renderNodeContent`, your content takes the place of the header on these nodes and the
+rows stay beneath it, because the handles live on the rows. Your content is wrapped in
+`.node-branch-custom-content`, inside `.node-branch-custom`; style `.node-row` to match your own
+look.
+
 ### Advanced Node Effects
 
 Add animations, shadows, and interactive effects:

@@ -15,6 +15,8 @@ export interface CustomNodeData {
   description?: string;
   icon?: string;
   color?: string;
+  /** The node chooses which of its outputs runs, as an If or a Switch does */
+  branching?: boolean;
   inputs?: Record<string, PortDefinition>;
   outputs?: Record<string, PortDefinition>;
   properties?: Record<string, PropertyDefinition>;
@@ -39,6 +41,94 @@ export interface CustomNodeData {
  * - Leverages ReactFlow's selection and state management
  * - Supports custom node content rendering via renderNodeContent
  */
+
+const BranchMark = () => (
+  <svg
+    className="node-branch-mark"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M2 8h3.5" />
+    <path d="M5.5 8c3 0 3-4.5 6-4.5H14" />
+    <path d="M5.5 8c3 0 3 4.5 6 4.5H14" />
+  </svg>
+);
+
+interface PortRowsProps {
+  ports: [string, PortDefinition][];
+  side: 'input' | 'output';
+}
+
+const PortRows = ({ ports, side }: PortRowsProps) => (
+  <div className={`node-rows node-rows--${side}s`}>
+    {ports.map(([key, port]) => (
+      <div key={key} className={`node-row node-row--${side}`}>
+        <span className="node-row-label">{port.label || key}</span>
+        <Handle
+          type={side === 'input' ? 'target' : 'source'}
+          position={side === 'input' ? Position.Left : Position.Right}
+          id={key}
+          title={`${port.label || key} (${port.type})`}
+        />
+      </div>
+    ))}
+  </div>
+);
+
+interface BranchNodeContentProps {
+  data: CustomNodeData;
+  inputs: [string, PortDefinition][];
+  outputs: [string, PortDefinition][];
+}
+
+interface CustomBranchNodeProps {
+  content: React.ReactNode;
+  inputs: [string, PortDefinition][];
+  outputs: [string, PortDefinition][];
+}
+
+/**
+ * A node that chooses a branch, under renderNodeContent: the builder's content stands where the
+ * header would, and the rows stay, because the handles live on them.
+ */
+const CustomBranchNode = ({ content, inputs, outputs }: CustomBranchNodeProps) => (
+  <div className="node-branch-custom">
+    <div className="node-branch-custom-content">{content}</div>
+    {inputs.length > 0 && <PortRows ports={inputs} side="input" />}
+    {outputs.length > 0 && <PortRows ports={outputs} side="output" />}
+  </div>
+);
+
+/**
+ * A node that chooses a branch: each port is a named row with its handle on it,
+ * so a wire is seen to leave from the branch it belongs to.
+ */
+const BranchNodeContent = ({ data, inputs, outputs }: BranchNodeContentProps) => (
+  <div
+    className={`node-content node-content--branch ${data.executionStatus ? `execution-${data.executionStatus}` : ''}`}
+    data-category={data.category}
+    style={{ '--node-color': data.color } as React.CSSProperties}
+  >
+    <div className="node-header">
+      <BranchMark />
+      {data.icon && <span className="node-icon">{data.icon}</span>}
+      <span className="node-label">{data.label}</span>
+      <span className="node-header-type">{data.type}</span>
+    </div>
+    {inputs.length > 0 && <PortRows ports={inputs} side="input" />}
+    {outputs.length > 0 && <PortRows ports={outputs} side="output" />}
+    {data.executionOutputs && Object.keys(data.executionOutputs).length > 0 && (
+      <div className="node-body">
+        <ExecutionPreview outputs={data.executionOutputs} />
+      </div>
+    )}
+  </div>
+);
 
 /**
  * Default node content renderer
@@ -82,6 +172,18 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
     nodeData.icon,
     nodeData.color,
   ]);
+
+  if (nodeData.branching) {
+    const ports = {
+      inputs: inputs as [string, PortDefinition][],
+      outputs: outputs as [string, PortDefinition][],
+    };
+    return nodeData.renderNodeContent ? (
+      <CustomBranchNode content={renderedContent} {...ports} />
+    ) : (
+      <BranchNodeContent data={nodeData} {...ports} />
+    );
+  }
 
   return (
     <>
