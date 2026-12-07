@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
 import { NodeExecutionStatus, PortDefinition, PropertyDefinition } from '@crystalflow/types';
 import { NodeConstructor } from '@crystalflow/core';
-import { previewValue } from '../../utils/previewValue';
+import { ExecutionPreview } from './ExecutionPreview';
 
 /**
  * Custom node data
@@ -55,49 +55,7 @@ const defaultRenderNodeContent = (data: CustomNodeData): React.ReactNode => (
     </div>
     <div className="node-body">
       <div className="node-type">{data.type}</div>
-      {data.executionOutputs && Object.keys(data.executionOutputs).length > 0 && (
-        <div
-          className="node-execution-preview"
-          style={{
-            marginTop: 'var(--space-2)',
-            padding: 'var(--space-2)',
-            // a long value wraps here; without a width of its own the preview would stretch the node
-            maxWidth: '240px',
-            background: 'var(--color-bg-tertiary)',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: 'var(--font-size-xs)',
-            color: 'var(--color-text-secondary)',
-          }}
-        >
-          <div
-            style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-1)' }}
-          >
-            Output Preview:
-          </div>
-          {Object.entries(data.executionOutputs).map(([key, value]) => (
-            <div
-              key={key}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: 'var(--space-2)',
-              }}
-            >
-              <span style={{ opacity: 0.7 }}>{key}:</span>
-              <span
-                style={{
-                  fontFamily: 'var(--font-family-mono)',
-                  fontWeight: 'var(--font-weight-medium)',
-                  textAlign: 'right',
-                  overflowWrap: 'anywhere',
-                }}
-              >
-                {previewValue(value)}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      <ExecutionPreview outputs={data.executionOutputs} />
     </div>
   </div>
 );
