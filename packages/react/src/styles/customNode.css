@@ -205,3 +205,74 @@
   25% { transform: translateX(-3px) translateY(-1px); }
   75% { transform: translateX(3px) translateY(-1px); }
 }
+
+/*
+ * Control flow nodes (If, Switch): a tinted header with a fork mark, then one named row per port.
+ * Each row carries its own handle, so the node grows with its branches.
+ */
+.node-content--branch .node-header {
+  color: var(--color-text-primary);
+  background: var(--color-bg-tertiary);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.node-branch-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--node-color, var(--color-text-secondary));
+}
+
+.node-content--branch .node-label {
+  flex: none;
+}
+
+.node-header-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal, 400);
+  color: var(--color-text-tertiary);
+}
+
+.node-rows {
+  padding: var(--space-1) 0;
+}
+
+.node-rows--inputs + .node-rows--outputs {
+  border-top: 1px dashed var(--color-border-light);
+}
+
+.node-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.node-row--output {
+  justify-content: flex-end;
+}
+
+.node-row-label {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-content--branch .node-body {
+  padding-top: 0;
+}
+
+.node-branch-custom-content + .node-rows {
+  border-top: 1px solid var(--color-border-light);
+}

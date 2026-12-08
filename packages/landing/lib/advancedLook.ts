@@ -4,6 +4,8 @@ export type AdvancedNodeView = {
   type?: string;
   description?: string;
   color?: string;
+  /** set by the builder on a node that chooses a branch, which it draws with a row per port */
+  branching?: boolean;
   /** the Switch's cases, a property of that node */
   cases?: unknown[];
   executionStatus?: string;

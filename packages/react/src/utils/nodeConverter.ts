@@ -52,10 +52,13 @@ export function convertNodeToReactFlow(
     outputs[port.id] = port;
   });
 
+  let branching = typeof nodeClass.prototype.evaluateCondition === 'function';
+
   // Check if node has dynamic outputs (nodes with getOutputs method)
   // For dynamic output nodes, we need to call getOutputs() with property values
   try {
     const tempInstance = new nodeClass(`temp-${Date.now()}`);
+    branching = typeof tempInstance.evaluateCondition === 'function';
 
     // Apply property default values to the instance
     propertyDefinitions.forEach((prop) => {
@@ -104,6 +107,7 @@ export function convertNodeToReactFlow(
       description: metadata.description,
       icon: metadata.icon,
       color: metadata.color,
+      branching,
       inputs,
       outputs,
       properties,

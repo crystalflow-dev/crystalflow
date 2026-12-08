@@ -224,6 +224,11 @@ main > section.cf-demo > .wrap { display: flex; flex-direction: column; flex: 1 
 .cf-adv .react-flow__node-custom { min-width: 0; border-width: 1px; border-radius: 14px; }
 .cf-adv .cf-adv-node { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; width: 216px; padding: 10px 14px; font-family: var(--font-text); }
 .cf-adv .cf-adv-node::before { content: ""; grid-row: span 2; width: 10px; height: 28px; border-radius: 5px; background: var(--mark, var(--color-text-tertiary)); }
+/* an If or a Switch: a fork in place of the colour mark, over the builder's own row per port */
+.cf-adv .cf-adv-node--branch::before { content: none; }
+.cf-adv .cf-adv-node__fork { grid-row: span 2; width: 18px; height: 18px; fill: none; stroke: var(--mark, var(--color-text-secondary)); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.cf-adv .node-rows { padding: 4px 0; }
+.cf-adv .node-row { min-height: 24px; padding: 0 14px; font-family: var(--font-text); font-size: 11.5px; line-height: 16px; }
 .cf-adv .cf-adv-node__label { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-text-primary); }
 .cf-adv .cf-adv-node__line { font-size: 11.5px; line-height: 16px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-adv .cf-adv-node.execution-success .cf-adv-node__line { color: var(--color-text-primary); font-family: var(--font-mono); font-size: 11px; }

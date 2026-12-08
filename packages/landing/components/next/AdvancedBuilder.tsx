@@ -18,9 +18,14 @@ function renderNode(data: AdvancedNodeView) {
   return (
     <div
       // the execution-* class keeps the library's own status border around the node
-      className={`cf-adv-node${data.executionStatus ? ` execution-${data.executionStatus}` : ''}`}
+      className={`cf-adv-node${data.branching ? ' cf-adv-node--branch' : ''}${data.executionStatus ? ` execution-${data.executionStatus}` : ''}`}
       style={{ '--mark': data.color } as React.CSSProperties}
     >
+      {data.branching && (
+        <svg className="cf-adv-node__fork" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 8h3.5M5.5 8c3 0 3-4.5 6-4.5H14M5.5 8c3 0 3 4.5 6 4.5H14" />
+        </svg>
+      )}
       <span className="cf-adv-node__label">{data.label}</span>
       <span className="cf-adv-node__line">{resultLine(data)}</span>
     </div>
