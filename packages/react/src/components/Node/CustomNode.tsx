@@ -160,9 +160,12 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
   // Memoize the rendered content with explicit dependencies on execution state
   // This ensures the component re-renders when execution status or outputs change
   const renderedContent = useMemo(() => {
+    if (nodeData.branching && !nodeData.renderNodeContent) return null;
     return renderContent(nodeData);
   }, [
     renderContent,
+    nodeData.branching,
+    nodeData.renderNodeContent,
     nodeData.executionStatus,
     nodeData.executionOutputs,
     nodeData.label,

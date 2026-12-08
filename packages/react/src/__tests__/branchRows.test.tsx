@@ -27,6 +27,21 @@ class PlainNode extends Node {
   execute() {}
 }
 
+@defineNode({
+  type: 'test.arrowBranch',
+  label: 'Arrow branch',
+  category: 'Test',
+  autoRegister: false,
+})
+class ArrowBranchNode extends Node {
+  @Output({ type: 'any', label: 'Yes' })
+  yes?: unknown;
+
+  execute() {}
+
+  evaluateCondition = () => 'yes';
+}
+
 const at = { x: 0, y: 0 };
 
 const renderNode = (node: ReactFlowNode) =>
@@ -48,6 +63,10 @@ describe('convertNodeToReactFlow and control flow nodes', () => {
   it('marks a node that chooses a branch', () => {
     expect(convertNodeToReactFlow(IfNode, 'n1', at).data.branching).toBe(true);
     expect(convertNodeToReactFlow(SwitchNode, 'n2', at).data.branching).toBe(true);
+  });
+
+  it('marks a node whose evaluateCondition is a class field, as the engine does', () => {
+    expect(convertNodeToReactFlow(ArrowBranchNode, 'n1', at).data.branching).toBe(true);
   });
 
   it('does not mark a node that has no branch to choose', () => {
