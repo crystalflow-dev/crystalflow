@@ -25,6 +25,8 @@ export interface CustomNodeData {
   // Execution state
   executionStatus?: NodeExecutionStatus;
   executionOutputs?: Record<string, unknown>;
+  /** The labels of the run for outputs whose port can change meaning; the current ones name the rest */
+  executionOutputLabels?: Record<string, string>;
   /** The output port a control flow node chose in the last run */
   takenBranch?: string;
   [key: string]: unknown;
@@ -160,7 +162,11 @@ const NodeContent = ({ data, inputs, outputs }: NodeContentProps) => (
     {outputs.length > 0 && <PortRows ports={outputs} side="output" taken={data.takenBranch} />}
     {data.executionOutputs && Object.keys(data.executionOutputs).length > 0 && (
       <div className="node-body">
-        <ExecutionPreview outputs={data.executionOutputs} />
+        <ExecutionPreview
+          outputs={data.executionOutputs}
+          labels={data.executionOutputLabels}
+          ports={data.outputs}
+        />
       </div>
     )}
   </div>
@@ -180,6 +186,7 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
     nodeData.renderNodeContent,
     nodeData.executionStatus,
     nodeData.executionOutputs,
+    nodeData.executionOutputLabels,
     nodeData.takenBranch,
     nodeData.label,
     nodeData.type,

@@ -8,6 +8,7 @@
  * React Flow's visual representation.
  */
 
+import 'reflect-metadata';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Node as ReactFlowNode } from '@xyflow/react';
 import { Executor, Connection, ExecutionContext, Node as WorkflowNode } from '@crystalflow/core';
@@ -35,6 +36,8 @@ export interface EdgeVisualState {
 export interface NodeVisualData {
   executionStatus: NodeExecutionStatus;
   outputs?: Record<string, unknown>;
+  /** The labels in that run of the outputs whose port can change meaning, by port ID */
+  outputLabels?: Record<string, string>;
   isCurrentlyExecuting?: boolean;
   /** The output port a control flow node chose, once the node has succeeded */
   takenBranch?: string;
@@ -89,6 +92,20 @@ const canvasPorts = (node?: ReactFlowNode) =>
 const isStillTaken = (node: ReactFlowNode, { port, labels }: TakenBranch): boolean => {
   const ports = canvasPorts(node);
   return !ports || labels.length === 0 || labels.includes(ports[port]?.label);
+};
+
+/**
+ * The labels of the ports whose meaning an edit can change, such as the cases of a Switch, which are
+ * numbered. The ports a class declares are left out: they keep their meaning, so the canvas names them.
+ */
+const dynamicLabels = (node: WorkflowNode): Record<string, string> => {
+  const declared: PortDefinition[] = Reflect.getMetadata('node:outputs', node.constructor) || [];
+  return Object.fromEntries(
+    node
+      .getOutputs()
+      .filter(({ id, label }) => !declared.some((port) => port.id === id && port.label === label))
+      .map(({ id, label }) => [id, label || id])
+  );
 };
 
 /**
@@ -154,6 +171,10 @@ export function useExecutionVisuals(
   // The nodes of the current run, as the canvas showed them at its start and as the engine has them
   const startNodes = useRef<ReactFlowNode[]>([]);
   const engineNodes = useRef<Map<string, WorkflowNode>>(new Map());
+  // The labels each node had before it ran: it can be edited while it runs
+  const labelsAtStart = useRef<Map<string, Record<string, string>>>(new Map());
+  // Keyed by the outputs themselves, so that paced states never show them with labels of another run
+  const labelsOfOutputs = useRef(new WeakMap<Record<string, unknown>, Record<string, string>>());
 
   // Refs for pacing logic (stable across renders)
   const stateQueue = useRef<ExecutionState[]>([]);
@@ -258,6 +279,12 @@ export function useExecutionVisuals(
     const handleStateChange = (state: ExecutionState) => {
       // A run that a newer one overlaps still reports its end: it must not be drawn over the newer
       if (currentRun.current && state.executionId !== currentRun.current) return;
+      state.nodeOutputs.forEach((outputs, nodeId) => {
+        const labels = labelsAtStart.current.get(nodeId);
+        if (labels && !labelsOfOutputs.current.has(outputs)) {
+          labelsOfOutputs.current.set(outputs, labels);
+        }
+      });
       stateQueue.current.push(state);
       flushStateQueue();
     };
@@ -274,6 +301,10 @@ export function useExecutionVisuals(
     };
 
     const handleConnectionComplete = (connection: ConnectionExecutionState) => {
+      // A node receives its inputs after onNodeStart, and its ports may depend on them
+      const target = engineNodes.current.get(connection.targetNodeId);
+      if (target) labelsAtStart.current.set(target.id, dynamicLabels(target));
+
       // Map connection to React Flow edge ID using workflow connections
       const connKey = `${connection.sourceNodeId}-${connection.sourcePort}-${connection.targetNodeId}-${connection.targetPort}`;
       const edgeId = connectionToEdgeId.get(connKey);
@@ -317,6 +348,7 @@ export function useExecutionVisuals(
 
     const handleNodeStart = (nodeId: string, node: WorkflowNode) => {
       engineNodes.current.set(nodeId, node);
+      labelsAtStart.current.set(nodeId, dynamicLabels(node));
     };
 
     const handleBranchEnter = (nodeId: string, branchId: string) => {
@@ -418,6 +450,7 @@ export function useExecutionVisuals(
       data.set(node.id, {
         executionStatus: status,
         outputs,
+        outputLabels: outputs && labelsOfOutputs.current.get(outputs),
         isCurrentlyExecuting,
         // Node states are paced and branch events are not: hold the mark until the node shows success
         takenBranch: takenIsShown ? taken.port : undefined,
