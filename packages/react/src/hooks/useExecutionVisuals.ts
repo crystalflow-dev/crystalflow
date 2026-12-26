@@ -10,8 +10,13 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Node as ReactFlowNode } from '@xyflow/react';
-import { Executor, Connection } from '@crystalflow/core';
-import { ExecutionState, ConnectionExecutionState, NodeExecutionStatus } from '@crystalflow/types';
+import { Executor, Connection, Node as WorkflowNode } from '@crystalflow/core';
+import {
+  ExecutionState,
+  ConnectionExecutionState,
+  NodeExecutionStatus,
+  PortDefinition,
+} from '@crystalflow/types';
 
 /**
  * Edge visual state for React Flow
@@ -29,6 +34,8 @@ export interface NodeVisualData {
   executionStatus: NodeExecutionStatus;
   outputs?: Record<string, unknown>;
   isCurrentlyExecuting?: boolean;
+  /** The output port a control flow node chose, once the node has succeeded */
+  takenBranch?: string;
 }
 
 /**
@@ -63,6 +70,24 @@ export interface UseExecutionVisualsOptions {
    */
   connectionActiveDuration?: number;
 }
+
+/** The branch a control flow node took, with the labels its port had: on the canvas, in the engine */
+interface TakenBranch {
+  port: string;
+  labels: (string | undefined)[];
+}
+
+const canvasPorts = (node?: ReactFlowNode) =>
+  node?.data.outputs as Record<string, PortDefinition> | undefined;
+
+/**
+ * Whether the port still stands for the branch taken. Either label will do: an app may rename a port
+ * on the canvas, and a label may depend on what the node received. With neither known, it does.
+ */
+const isStillTaken = (node: ReactFlowNode, { port, labels }: TakenBranch): boolean => {
+  const ports = canvasPorts(node);
+  return !ports || labels.length === 0 || labels.includes(ports[port]?.label);
+};
 
 /**
  * useExecutionVisuals Hook
@@ -118,9 +143,19 @@ export function useExecutionVisuals(
   const [activeConnectionIds, setActiveConnectionIds] = useState<Set<string>>(new Set());
   const [completedConnectionIds, setCompletedConnectionIds] = useState<Set<string>>(new Set());
 
+  // The branch each control flow node chose in the current run, by node ID. Its labels are kept
+  // because a port ID can move to another branch: removing a Switch case renumbers the ones after it.
+  const [takenBranches, setTakenBranches] = useState<Map<string, TakenBranch>>(new Map());
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  // The nodes of the current run, as the canvas showed them at its start and as the engine has them
+  const startNodes = useRef<ReactFlowNode[]>([]);
+  const engineNodes = useRef<Map<string, WorkflowNode>>(new Map());
+
   // Refs for pacing logic (stable across renders)
   const stateQueue = useRef<ExecutionState[]>([]);
   const isProcessingQueue = useRef(false);
+  const queueTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastQueuedAppliedAt = useRef<number | null>(null);
   const connectionActivatedAt = useRef<Map<string, number>>(new Map());
   const pendingCompletions = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -165,7 +200,7 @@ export function useExecutionVisuals(
         const remaining = delay - (Date.now() - lastQueuedAppliedAt.current);
         if (remaining > 0) {
           stateQueue.current.unshift(state);
-          setTimeout(() => {
+          queueTimer.current = setTimeout(() => {
             lastQueuedAppliedAt.current = null;
             processNext();
           }, remaining);
@@ -186,7 +221,7 @@ export function useExecutionVisuals(
 
       // Process next state via macrotask so React can commit this render first
       if (stateQueue.current.length > 0) {
-        setTimeout(processNext, 0);
+        queueTimer.current = setTimeout(processNext, 0);
       } else {
         isProcessingQueue.current = false;
       }
@@ -194,6 +229,24 @@ export function useExecutionVisuals(
 
     processNext();
   }, []);
+
+  // Drop everything the paced replay still holds, so that it cannot draw over a reset or a new run
+  const cancelPendingVisuals = useCallback(() => {
+    clearTimeout(queueTimer.current);
+    stateQueue.current = [];
+    isProcessingQueue.current = false;
+    lastQueuedAppliedAt.current = null;
+    pendingCompletions.current.forEach((timer) => clearTimeout(timer));
+    pendingCompletions.current.clear();
+  }, []);
+
+  // Manual reset function (exported for external control)
+  const reset = useCallback(() => {
+    cancelPendingVisuals();
+    setExecutionState(null);
+    setActiveConnectionIds(new Set());
+    setCompletedConnectionIds(new Set());
+  }, [cancelPendingVisuals]);
 
   // Subscribe to execution state changes
   useEffect(() => {
@@ -249,40 +302,65 @@ export function useExecutionVisuals(
       }
     };
 
+    const handleBeforeExecute = () => {
+      reset();
+      startNodes.current = nodesRef.current;
+      engineNodes.current.clear();
+      setTakenBranches(new Map());
+    };
+
+    const handleNodeStart = (nodeId: string, node: WorkflowNode) => {
+      engineNodes.current.set(nodeId, node);
+    };
+
+    const handleBranchEnter = (nodeId: string, branchId: string) => {
+      const shown = canvasPorts(startNodes.current.find((node) => node.id === nodeId))?.[branchId];
+      const evaluated = engineNodes.current
+        .get(nodeId)
+        ?.getOutputs()
+        .find((port) => port.id === branchId);
+      const labels = [shown, evaluated].filter((port) => port !== undefined).map((p) => p.label);
+      setTakenBranches((prev) => new Map(prev).set(nodeId, { port: branchId, labels }));
+    };
+
     // Subscribe to events
+    executor.on('beforeExecute', handleBeforeExecute);
+    executor.on('onNodeStart', handleNodeStart);
+    executor.on('onBranchEnter', handleBranchEnter);
     executor.on('onStateChange', handleStateChange);
     executor.on('onConnectionActive', handleConnectionActive);
     executor.on('onConnectionComplete', handleConnectionComplete);
 
     // Cleanup
     return () => {
+      executor.off('beforeExecute', handleBeforeExecute);
+      executor.off('onNodeStart', handleNodeStart);
+      executor.off('onBranchEnter', handleBranchEnter);
       executor.off('onStateChange', handleStateChange);
       executor.off('onConnectionActive', handleConnectionActive);
       executor.off('onConnectionComplete', handleConnectionComplete);
-      // Clear any pending timers
-      pendingCompletions.current.forEach((timer) => clearTimeout(timer));
-      pendingCompletions.current.clear();
-      stateQueue.current = [];
-      isProcessingQueue.current = false;
-      lastQueuedAppliedAt.current = null;
+      cancelPendingVisuals();
     };
-  }, [executor, connectionToEdgeId, connectionActiveDuration, flushStateQueue]);
+  }, [
+    executor,
+    connectionToEdgeId,
+    connectionActiveDuration,
+    flushStateQueue,
+    cancelPendingVisuals,
+    reset,
+  ]);
 
   // Auto-reset after execution completes
   useEffect(() => {
     if (!autoReset || !executionState) return undefined;
 
     if (!executionState.isExecuting && completedConnectionIds.size > 0) {
-      const timeout = setTimeout(() => {
-        setExecutionState(null);
-        setActiveConnectionIds(new Set());
-        setCompletedConnectionIds(new Set());
-      }, autoResetDelay);
+      const timeout = setTimeout(reset, autoResetDelay);
 
       return () => clearTimeout(timeout);
     }
     return undefined;
-  }, [autoReset, autoResetDelay, executionState, completedConnectionIds.size]);
+  }, [autoReset, autoResetDelay, executionState, completedConnectionIds.size, reset]);
 
   // Transform core state to React Flow visual state
   // Note: edgeStates no longer needs edges prop - we track all active/completed edge IDs from events
@@ -320,29 +398,26 @@ export function useExecutionVisuals(
       const status = executionState.nodeStates.get(node.id) || 'idle';
       const outputs = executionState.nodeOutputs.get(node.id);
       const isCurrentlyExecuting = executionState.currentNodeId === node.id;
+      const taken = takenBranches.get(node.id);
+      const takenIsShown = status === 'success' && taken && isStillTaken(node, taken);
 
       data.set(node.id, {
         executionStatus: status,
         outputs,
         isCurrentlyExecuting,
+        // Node states are paced and branch events are not: hold the mark until the node shows success
+        takenBranch: takenIsShown ? taken.port : undefined,
       });
     });
 
     return data;
-  }, [nodes, executionState]);
+  }, [nodes, executionState, takenBranches]);
 
   const executionProgress = useMemo(() => {
     return executionState?.executionProgress || { current: 0, total: 0 };
   }, [executionState]);
 
   const isExecuting = executionState?.isExecuting || false;
-
-  // Manual reset function (exported for external control)
-  const reset = useCallback(() => {
-    setExecutionState(null);
-    setActiveConnectionIds(new Set());
-    setCompletedConnectionIds(new Set());
-  }, []);
 
   return {
     edgeStates,

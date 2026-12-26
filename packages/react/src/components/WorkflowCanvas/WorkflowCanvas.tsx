@@ -198,6 +198,7 @@ export const WorkflowCanvas: React.FC<WorkflowCanvasProps> = ({
           ...node.data,
           executionStatus: visualData.executionStatus,
           executionOutputs: visualData.outputs,
+          takenBranch: visualData.takenBranch,
         },
       };
     });

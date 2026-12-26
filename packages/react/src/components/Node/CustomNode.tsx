@@ -25,6 +25,8 @@ export interface CustomNodeData {
   // Execution state
   executionStatus?: NodeExecutionStatus;
   executionOutputs?: Record<string, unknown>;
+  /** The output port a control flow node chose in the last run */
+  takenBranch?: string;
   [key: string]: unknown;
 }
 
@@ -62,23 +64,34 @@ const BranchMark = () => (
 interface PortRowsProps {
   ports: [string, PortDefinition][];
   side: 'input' | 'output';
+  /** The port the last run left by; the other rows step back */
+  taken?: string;
 }
 
-const PortRows = ({ ports, side }: PortRowsProps) => (
-  <div className={`node-rows node-rows--${side}s`}>
-    {ports.map(([key, port]) => (
-      <div key={key} className={`node-row node-row--${side}`}>
-        <span className="node-row-label">{port.label || key}</span>
-        <Handle
-          type={side === 'input' ? 'target' : 'source'}
-          position={side === 'input' ? Position.Left : Position.Right}
-          id={key}
-          title={`${port.label || key} (${port.type})`}
-        />
-      </div>
-    ))}
-  </div>
-);
+const PortRows = ({ ports, side, taken }: PortRowsProps) => {
+  // A port that is gone, such as a Switch case removed since the run, marks nothing
+  const hasTaken = ports.some(([key]) => key === taken);
+  const outcome = (key: string) => {
+    if (!hasTaken) return '';
+    return key === taken ? ' node-row--taken' : ' node-row--not-taken';
+  };
+
+  return (
+    <div className={`node-rows node-rows--${side}s`}>
+      {ports.map(([key, port]) => (
+        <div key={key} className={`node-row node-row--${side}${outcome(key)}`}>
+          <span className="node-row-label">{port.label || key}</span>
+          <Handle
+            type={side === 'input' ? 'target' : 'source'}
+            position={side === 'input' ? Position.Left : Position.Right}
+            id={key}
+            title={`${port.label || key} (${port.type})`}
+          />
+        </div>
+      ))}
+    </div>
+  );
+};
 
 interface BranchNodeContentProps {
   data: CustomNodeData;
@@ -88,6 +101,7 @@ interface BranchNodeContentProps {
 
 interface CustomBranchNodeProps {
   content: React.ReactNode;
+  taken?: string;
   inputs: [string, PortDefinition][];
   outputs: [string, PortDefinition][];
 }
@@ -96,11 +110,11 @@ interface CustomBranchNodeProps {
  * A node that chooses a branch, under renderNodeContent: the builder's content stands where the
  * header would, and the rows stay, because the handles live on them.
  */
-const CustomBranchNode = ({ content, inputs, outputs }: CustomBranchNodeProps) => (
+const CustomBranchNode = ({ content, taken, inputs, outputs }: CustomBranchNodeProps) => (
   <div className="node-branch-custom">
     <div className="node-branch-custom-content">{content}</div>
     {inputs.length > 0 && <PortRows ports={inputs} side="input" />}
-    {outputs.length > 0 && <PortRows ports={outputs} side="output" />}
+    {outputs.length > 0 && <PortRows ports={outputs} side="output" taken={taken} />}
   </div>
 );
 
@@ -121,7 +135,7 @@ const BranchNodeContent = ({ data, inputs, outputs }: BranchNodeContentProps) =>
       <span className="node-header-type">{data.type}</span>
     </div>
     {inputs.length > 0 && <PortRows ports={inputs} side="input" />}
-    {outputs.length > 0 && <PortRows ports={outputs} side="output" />}
+    {outputs.length > 0 && <PortRows ports={outputs} side="output" taken={data.takenBranch} />}
     {data.executionOutputs && Object.keys(data.executionOutputs).length > 0 && (
       <div className="node-body">
         <ExecutionPreview outputs={data.executionOutputs} />
@@ -168,6 +182,7 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
     nodeData.renderNodeContent,
     nodeData.executionStatus,
     nodeData.executionOutputs,
+    nodeData.takenBranch,
     nodeData.label,
     nodeData.type,
     nodeData.category,
@@ -182,7 +197,7 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
       outputs: outputs as [string, PortDefinition][],
     };
     return nodeData.renderNodeContent ? (
-      <CustomBranchNode content={renderedContent} {...ports} />
+      <CustomBranchNode content={renderedContent} taken={nodeData.takenBranch} {...ports} />
     ) : (
       <BranchNodeContent data={nodeData} {...ports} />
     );

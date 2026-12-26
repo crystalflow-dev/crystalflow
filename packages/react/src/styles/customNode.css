@@ -269,6 +269,19 @@
   white-space: nowrap;
 }
 
+/* After a run: the branch the node took, and the ones it did not */
+.node-row--taken {
+  --crystalflow-custom-handle: var(--color-success-500);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  background: color-mix(in srgb, var(--color-success-500) 14%, transparent);
+}
+
+.node-row--not-taken {
+  --crystalflow-custom-handle: var(--color-text-tertiary);
+  color: var(--color-text-tertiary);
+}
+
 .node-content--branch .node-body {
   padding-top: 0;
 }
