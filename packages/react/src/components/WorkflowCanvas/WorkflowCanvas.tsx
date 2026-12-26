@@ -21,7 +21,7 @@ import {
   ControlsCustomProps,
   MiniMapCustomProps,
 } from '../../types/styling';
-import { mergeStyles } from '../../utils/styling';
+import { cn, mergeStyles } from '../../utils/styling';
 import { ReactFlowExecutionState } from '../../hooks/useExecutionVisuals';
 
 // Register CustomNode with React Flow
@@ -194,6 +194,10 @@ export const WorkflowCanvas: React.FC<WorkflowCanvasProps> = ({
 
       return {
         ...node,
+        // On the node itself, so that it holds under renderNodeContent too
+        ...(visualData.executionStatus === 'skipped' && {
+          className: cn(node.className, 'execution-skipped'),
+        }),
         data: {
           ...node.data,
           executionStatus: visualData.executionStatus,
@@ -223,6 +227,11 @@ export const WorkflowCanvas: React.FC<WorkflowCanvasProps> = ({
       // If no state for this edge, return it unchanged
       if (!edgeState) {
         return edge;
+      }
+
+      // A class here, because an inline color would be out of reach of a theme
+      if (edgeState.isSkipped) {
+        return { ...edge, className: cn(edge.className, 'edge-skipped'), animated: false };
       }
 
       // Apply execution-specific styles directly

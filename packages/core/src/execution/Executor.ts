@@ -26,6 +26,7 @@ import { ExecutionPlan } from './ExecutionPlan';
 import { ExecutionPlanBuilder } from './ExecutionPlanBuilder';
 import { PlanExecutor } from './PlanExecutor';
 import { ExecutionStateTracker } from './ExecutionStateTracker';
+import { delivers, runRecord, skippedByRun } from './runRecord';
 
 /**
  * Executor events
@@ -104,6 +105,7 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
 
     let timeoutHandle: NodeJS.Timeout | undefined;
     let abortListener: (() => void) | undefined;
+    let stateTracker: ExecutionStateTracker | undefined;
 
     try {
       // Validate workflow
@@ -152,7 +154,8 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
       await this.emitAsync('onPlanBuilt', executionPlan);
 
       // Initialize state tracker
-      this._stateTracker = new ExecutionStateTracker(executionId, workflow.id);
+      stateTracker = new ExecutionStateTracker(executionId, workflow.id);
+      this._stateTracker = stateTracker;
 
       // Extract node execution order from plan
       const executionOrder = this.extractExecutionOrder(executionPlan);
@@ -222,16 +225,38 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
         options.abortSignal.removeEventListener('abort', abortListener);
       }
 
-      // Complete state tracking
-      if (this._stateTracker) {
-        this._stateTracker.completeExecution();
-        await this.emitAsync('onStateChange', this._stateTracker.getState());
-        this._stateTracker = null;
+      // Complete state tracking, on the tracker of this run: another run may have replaced it since
+      if (stateTracker) {
+        this.markSkipped(stateTracker, workflow, context);
+        stateTracker.completeExecution();
+        await this.emitAsync('onStateChange', stateTracker.getState());
+        if (this._stateTracker === stateTracker) this._stateTracker = null;
       }
 
       // Remove from active executions
       this._activeExecutions.delete(executionId);
     }
+  }
+
+  /**
+   * Mark what the run skipped. Only at its end is it known what no branch led to.
+   */
+  private markSkipped(
+    stateTracker: ExecutionStateTracker,
+    workflow: Workflow,
+    context: ExecutionContext
+  ): void {
+    const { nodeIds, connections } = skippedByRun(workflow, runRecord(context));
+    nodeIds.forEach((nodeId) => stateTracker.setNodeState(nodeId, 'skipped'));
+    connections.forEach(({ sourceNodeId, sourcePort, targetNodeId, targetPort }) =>
+      stateTracker.setConnectionSkipped(
+        `${sourceNodeId}-${sourcePort}-${targetNodeId}-${targetPort}`,
+        sourceNodeId,
+        sourcePort,
+        targetNodeId,
+        targetPort
+      )
+    );
   }
 
   /**
@@ -246,6 +271,7 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
     // Capture a local reference to avoid concurrent mutation from other executions
     // setting this._stateTracker to null in their finally blocks
     const stateTracker = this._stateTracker;
+    runRecord(context).ran.add(node.id);
 
     try {
       // Update state tracker - node queued then running
@@ -263,7 +289,7 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
       await this.emitAsync('onNodeStart', node.id, node);
 
       // Transfer data from connected nodes (and track connections)
-      await this.transferNodeDataWithTracking(node.id, workflow);
+      await this.transferNodeDataWithTracking(node.id, workflow, context);
 
       // Inject execution context into node for cancellation support
       node._executionContext = context;
@@ -367,10 +393,12 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
    */
   private async transferNodeDataWithTracking(
     targetNodeId: string,
-    workflow: Workflow
+    workflow: Workflow,
+    context: ExecutionContext
   ): Promise<void> {
     // Capture a local reference to avoid concurrent mutation from other executions
-    const stateTracker = this._stateTracker;
+    const currentTracker = this._stateTracker;
+    const record = runRecord(context);
 
     for (const connection of workflow.connections.values()) {
       if (connection.targetNodeId === targetNodeId) {
@@ -380,6 +408,11 @@ export class Executor extends AsyncEventEmitter<ExecutorEvents> {
         if (sourceNode && targetNode) {
           // Get the data being transferred
           const sourceValue = sourceNode.getOutput(connection.sourcePort);
+
+          // Report only what this run brings, not a branch it did not take
+          const isDelivery = delivers(record, connection, sourceValue);
+          const stateTracker = isDelivery ? currentTracker : null;
+          if (isDelivery) record.delivered.add(connection.id);
 
           // Track connection activation
           if (stateTracker) {

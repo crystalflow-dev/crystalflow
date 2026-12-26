@@ -50,6 +50,20 @@
 }
 
 /* ============================================================================
+   Skipped Edge - Belongs to a Branch Not Taken
+   :where() leaves the app's own rules able to override these
+   ============================================================================ */
+
+.react-flow__edge:where(.edge-skipped) {
+  opacity: 0.5;
+}
+
+.react-flow__edge:where(.edge-skipped) .react-flow__edge-path {
+  stroke: var(--color-text-tertiary);
+  stroke-dasharray: 4 4;
+}
+
+/* ============================================================================
    Flow Particle Animation
    Visual indicator of data moving along the edge
    ============================================================================ */

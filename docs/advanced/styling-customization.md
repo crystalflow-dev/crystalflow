@@ -798,6 +798,35 @@ rows stay beneath it, because the handles live on the rows. Your content is wrap
 `.node-branch-custom-content`, inside `.node-branch-custom`; style `.node-row` to match your own
 look.
 
+### Skipped Nodes and Wires
+
+When a run ends, the nodes that only a branch not taken leads to are dimmed, along with their wires
+and the wire that leaves the port not taken. They stay so until the execution is cleared or the next
+run starts. A node that another path leads to as well is not dimmed, and neither is a wire that
+brought data from another output of the control flow node.
+
+| Class                | Element                                                         |
+| -------------------- | --------------------------------------------------------------- |
+| `.execution-skipped` | A skipped node, on `.react-flow__node-custom` itself            |
+| `.edge-skipped`      | A skipped wire, on `.react-flow__edge`                          |
+
+In a custom theme, `text.disabled` colors their borders, handles and wires. To go further, style the
+two classes. They hold under `renderNodeContent` too:
+
+```css
+.react-flow__node-custom.execution-skipped {
+  opacity: 0.3;
+}
+
+.react-flow__edge.edge-skipped .react-flow__edge-path {
+  stroke: #d6a77a;
+  stroke-dasharray: none;
+}
+```
+
+The engine reports the same thing without the builder: in the last state a run passes to
+`onStateChange`, these nodes and connections are `'skipped'`.
+
 ### Advanced Node Effects
 
 Add animations, shadows, and interactive effects:
