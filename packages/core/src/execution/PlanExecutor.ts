@@ -17,6 +17,7 @@ import {
   ConditionalStep,
 } from '@crystalflow/types';
 import { ExecutionError, CancellationError, TimeoutError, UserCancelledError } from './errors';
+import { runRecord } from './runRecord';
 import type { Executor } from './Executor';
 import type { IConditionalNode } from '@crystalflow/types';
 import type { Node } from '../node/Node';
@@ -226,6 +227,7 @@ export class PlanExecutor {
       );
     }
 
+    runRecord(context).taken.set(nodeId, selectedBranch.condition);
     await executor.emitAsync('onBranchEnter', nodeId, selectedBranch.id, selectedBranch.condition);
 
     for (const branchStep of selectedBranch.steps) {

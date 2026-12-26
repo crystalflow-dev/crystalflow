@@ -271,6 +271,31 @@ export class ExecutionStateTracker {
   }
 
   /**
+   * Mark connection as skipped: it belongs to a branch that was not taken
+   * @param connectionId - Unique connection identifier
+   * @param sourceNodeId - Source node ID
+   * @param sourcePort - Source output port
+   * @param targetNodeId - Target node ID
+   * @param targetPort - Target input port
+   */
+  setConnectionSkipped(
+    connectionId: string,
+    sourceNodeId: NodeId,
+    sourcePort: string,
+    targetNodeId: NodeId,
+    targetPort: string
+  ): void {
+    this.state.connectionStates.set(connectionId, {
+      id: connectionId,
+      sourceNodeId,
+      sourcePort,
+      targetNodeId,
+      targetPort,
+      state: 'skipped',
+    });
+  }
+
+  /**
    * Complete execution
    */
   completeExecution(): void {

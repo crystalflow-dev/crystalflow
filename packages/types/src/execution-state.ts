@@ -7,8 +7,10 @@ import { NodeId } from './node';
 
 /**
  * Node execution status
+ *
+ * `skipped`: the run took another branch, and only branches not taken lead to the node
  */
-export type NodeExecutionStatus = 'idle' | 'queued' | 'running' | 'success' | 'error';
+export type NodeExecutionStatus = 'idle' | 'queued' | 'running' | 'success' | 'error' | 'skipped';
 
 /**
  * Connection execution state
@@ -25,8 +27,8 @@ export interface ConnectionExecutionState {
   targetNodeId: NodeId;
   /** Target input port name */
   targetPort: string;
-  /** Current state of the connection */
-  state: 'idle' | 'active' | 'completed';
+  /** Current state of the connection (`skipped`: it belongs to a branch not taken) */
+  state: 'idle' | 'active' | 'completed' | 'skipped';
   /** Data being transferred (optional, for inspection) */
   data?: unknown;
   /** Timestamp when connection became active */
