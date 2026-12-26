@@ -622,23 +622,25 @@ CrystalFlow automatically applies these CSS classes to custom nodes:
 .react-flow__node-custom          - Root node wrapper (applied by ReactFlow)
   └─ .node-content                - Node content container
        ├─ .node-header            - Node header section
-       │    ├─ .node-label        - Node label text
+       │    └─ .node-label        - Node label text
+       ├─ .node-body              - Holds the node type
        │    └─ .node-type         - Node type text
-       ├─ .node-ports             - Ports container
-       │    ├─ .node-inputs       - Input ports section
-       │    │    └─ .port-label   - Input port label
-       │    └─ .node-outputs      - Output ports section
-       │         └─ .port-label   - Output port label
-       └─ .react-flow__handle      - Connection handles (applied by ReactFlow)
+       ├─ .node-rows--inputs      - Input rows, one per port
+       │    └─ .node-row          - One port
+       │         ├─ .node-row-label     - Port label
+       │         └─ .react-flow__handle - Its connection handle (applied by ReactFlow)
+       ├─ .node-rows--outputs     - Output rows, laid out the same way
+       └─ .node-body              - After a run, holds the output preview
 ```
 
 ### Basic Node Styling
 
-Create a CSS file to customize your nodes:
+Create a CSS file to customize your nodes. The builder adds its own styles after your stylesheet, so
+a selector has to be more specific than the builder's to win; here a leading `.react-flow` does it:
 
 ```css
 /* Global node styling */
-.react-flow__node-custom {
+.react-flow .react-flow__node-custom {
   background: white;
   border: 2px solid #ddd;
   border-radius: 8px;
@@ -647,34 +649,34 @@ Create a CSS file to customize your nodes:
   min-width: 150px;
 }
 
-.react-flow__node-custom.selected {
+.react-flow .react-flow__node-custom.selected {
   border-color: #3498db;
   box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+  animation: none; /* the builder pulses the shadow of a selected node */
 }
 
-.node-header {
+.react-flow .node-header {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   padding: 8px 12px;
   border-radius: 6px 6px 0 0;
 }
 
-.node-label {
+.react-flow .node-label {
   font-weight: bold;
   font-size: 14px;
 }
 
-.node-type {
+.react-flow .node-type {
   font-size: 11px;
   opacity: 0.8;
 }
 
-.port-label {
-  font-size: 12px;
-  color: #666;
+.react-flow .node-row {
+  font-size: 13px;
 }
 
-.react-flow__handle {
+.react-flow .react-flow__node-custom .react-flow__handle {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -714,12 +716,44 @@ Style nodes differently based on their category using CSS attribute selectors or
 }
 ```
 
+### Port Rows
+
+Every node lists its ports as named rows, inputs on the left and outputs on the right, each row
+carrying its own handle. The node grows by one row per port. A port's `description`, from `@Input`
+or `@Output`, shows when you hover its row.
+
+| Class                 | Element                            |
+| --------------------- | ---------------------------------- |
+| `.node-rows`          | A group of rows, inputs or outputs |
+| `.node-rows--inputs`  | The group of input rows            |
+| `.node-rows--outputs` | The group of output rows           |
+| `.node-row`           | One port: its label and its handle |
+| `.node-row--input`    | An input row                       |
+| `.node-row--output`   | An output row                      |
+| `.node-row-label`     | The port's label                   |
+
+```css
+/* Tighter rows, with the outputs in bold */
+.react-flow .node-row {
+  min-height: 22px;
+}
+
+.react-flow .node-row--output {
+  font-weight: 600;
+}
+```
+
+In a custom theme, `text.secondary` colors the labels. Do not set `overflow: hidden` on
+`.node-content` or on a row: the handles sit on the node's edge and would be cut off.
+
+If you pass `renderNodeContent`, your content replaces the rows too, and bare handles are spread
+down the sides of the node. Control flow nodes are the exception, as described below.
+
 ### Control Flow Nodes
 
-A node that chooses a branch is drawn differently from other nodes. Instead of a colored header
-over unnamed handles, it has a tinted header with a fork mark, then one named row per port, each
-carrying its own handle. A wire is seen to leave from `Then` or from a Switch case, and the node
-grows by one row per branch.
+A node that chooses a branch is drawn differently from other nodes. Instead of a colored header, it
+has a tinted header with a fork mark and the node type. A wire is seen to leave from `Then` or from
+a Switch case, and the node grows by one row per branch.
 
 The builder treats a node as control flow when its class implements `evaluateCondition()`
 (`IConditionalNode`), which is the same test the engine uses. The built-in If and Switch nodes
@@ -730,9 +764,6 @@ qualify, and so does any branching node you write. There is nothing to configure
 | `.node-content--branch`  | The content of a control flow node         |
 | `.node-branch-mark`      | The fork mark in the header                |
 | `.node-header-type`      | The node type, at the end of the header    |
-| `.node-rows--inputs`     | The group of input rows                    |
-| `.node-rows--outputs`    | The group of output rows                   |
-| `.node-row`              | One port: its label and its handle         |
 | `.node-row--taken`       | The output the last run left by            |
 | `.node-row--not-taken`   | The outputs the last run did not take      |
 
@@ -750,7 +781,7 @@ qualify, and so does any branching node you write. There is nothing to configure
 After a run, the row of the branch taken is marked and the other output rows step back, until the
 execution is cleared or the next run starts. In a custom theme, `status.success` colors the row
 taken and `text.disabled` the rows not taken. To go further, style the two
-classes. The builder adds its styles after your stylesheet, so name both classes of the row to win:
+classes, naming both classes of the row to win over the builder's styles:
 
 ```css
 .node-row.node-row--taken {
@@ -994,7 +1025,7 @@ The `CustomNodeData` interface provides:
 
 **Important Notes:**
 
-- Connection handles are automatically rendered around your custom content
+- Connection handles are automatically rendered around your custom content, without the [port rows](#port-rows) (control flow nodes keep theirs)
 - Your render function should return valid React elements
 - Changes to property values will trigger re-renders automatically
 - Use `React.memo()` for performance optimization with complex renderers

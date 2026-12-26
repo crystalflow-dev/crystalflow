@@ -81,7 +81,7 @@ export const simpleWorkflow: WorkflowData = {
     {
       id: 'num1',
       type: 'input.number',
-      position: { x: 100, y: 100 },
+      position: { x: 100, y: 50 },
       data: {
         id: 'num1',
         type: 'input.number',
@@ -95,7 +95,7 @@ export const simpleWorkflow: WorkflowData = {
     {
       id: 'num2',
       type: 'input.number',
-      position: { x: 100, y: 250 },
+      position: { x: 100, y: 300 },
       data: {
         id: 'num2',
         type: 'input.number',
@@ -197,7 +197,7 @@ export const conditionalWorkflow: WorkflowData = {
     {
       id: 'display-then',
       type: 'output.display',
-      position: { x: 900, y: 150 },
+      position: { x: 900, y: 130 },
       data: {
         id: 'display-then',
         type: 'output.display',
@@ -208,7 +208,7 @@ export const conditionalWorkflow: WorkflowData = {
     {
       id: 'display-else',
       type: 'output.display',
-      position: { x: 900, y: 300 },
+      position: { x: 900, y: 320 },
       data: {
         id: 'display-else',
         type: 'output.display',

@@ -324,13 +324,14 @@
 
 /* Node content styling */
 .styled-canvas .react-flow__node-custom .node-content {
+  /* no overflow: hidden here, it would cut off the handles, which sit on the port rows */
   border-radius: 10px;
-  overflow: hidden;
   /* transition removed - interferes with drag performance */
 }
 
 .styled-canvas .react-flow__node-custom .node-header {
   padding: 10px 15px;
+  border-radius: 10px 10px 0 0;
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -350,6 +351,10 @@
   text-align: center;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(0, 0, 0, 0.2);
+}
+
+.styled-canvas .react-flow__node-custom .node-row {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .styled-canvas .react-flow__node-custom .node-ports {
