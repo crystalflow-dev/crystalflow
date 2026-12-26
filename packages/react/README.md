@@ -205,10 +205,10 @@ import { PropertyPanel } from '@crystalflow/react';
 
 **Features:**
 
-- Collapsible sections (Properties, Inputs, Outputs)
+- Collapsible sections (Configuration, Inputs, Outputs)
 - Type-aware controls (string, number, boolean, select, array)
 - @Property decorator support (static configuration values)
-- @Input/@Output display (dynamic data flow)
+- @Input/@Output list with the label, type and description of each port; it follows outputs that change with the properties, such as the cases of a Switch
 - Node info card with type, ID, and description
 - Modern form styling with focus states
 - Array property management (add/remove items)
@@ -625,7 +625,7 @@ class HttpRequestNode extends Node {
 
 **Property Panel automatically:**
 
-- Groups properties by type (Properties, Inputs, Outputs)
+- Groups its content into Configuration, Inputs and Outputs
 - Renders type-appropriate controls (text, number, select, boolean, array)
 - Shows required fields with asterisk
 - Displays descriptions and constraints

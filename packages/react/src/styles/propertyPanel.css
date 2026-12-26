@@ -255,6 +255,52 @@
   line-height: var(--line-height-normal);
 }
 
+.property-ports {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.property-port + .property-port {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.property-port__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.property-port__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.property-port__type {
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow-wrap: anywhere;
+  padding: 0 var(--space-2);
+  background: var(--color-bg-tertiary);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.property-port__description {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-normal);
+}
+
 .property-input,
 .property-select,
 .property-textarea {
