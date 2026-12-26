@@ -25,6 +25,8 @@ export interface CustomNodeData {
   // Execution state
   executionStatus?: NodeExecutionStatus;
   executionOutputs?: Record<string, unknown>;
+  /** The labels of the run for outputs whose port can change meaning; the current ones name the rest */
+  executionOutputLabels?: Record<string, string>;
   /** The output port a control flow node chose in the last run */
   takenBranch?: string;
   [key: string]: unknown;
@@ -138,7 +140,11 @@ const BranchNodeContent = ({ data, inputs, outputs }: BranchNodeContentProps) =>
     {outputs.length > 0 && <PortRows ports={outputs} side="output" taken={data.takenBranch} />}
     {data.executionOutputs && Object.keys(data.executionOutputs).length > 0 && (
       <div className="node-body">
-        <ExecutionPreview outputs={data.executionOutputs} />
+        <ExecutionPreview
+          outputs={data.executionOutputs}
+          labels={data.executionOutputLabels}
+          ports={data.outputs}
+        />
       </div>
     )}
   </div>
@@ -159,7 +165,11 @@ const defaultRenderNodeContent = (data: CustomNodeData): React.ReactNode => (
     </div>
     <div className="node-body">
       <div className="node-type">{data.type}</div>
-      <ExecutionPreview outputs={data.executionOutputs} />
+      <ExecutionPreview
+        outputs={data.executionOutputs}
+        labels={data.executionOutputLabels}
+        ports={data.outputs}
+      />
     </div>
   </div>
 );
@@ -170,6 +180,10 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
   const inputs = nodeData.inputs ? Object.entries(nodeData.inputs) : [];
   const outputs = nodeData.outputs ? Object.entries(nodeData.outputs) : [];
   const renderContent = nodeData.renderNodeContent || defaultRenderNodeContent;
+
+  // The preview falls back to these. Compared as text, since every property edit rebuilds outputs
+  const portLabels =
+    nodeData.executionOutputs && JSON.stringify(outputs.map(([key, port]) => [key, port.label]));
 
   // Memoize the rendered content with explicit dependencies on execution state
   // This ensures the component re-renders when execution status or outputs change
@@ -182,6 +196,8 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
     nodeData.renderNodeContent,
     nodeData.executionStatus,
     nodeData.executionOutputs,
+    nodeData.executionOutputLabels,
+    portLabels,
     nodeData.takenBranch,
     nodeData.label,
     nodeData.type,
