@@ -635,11 +635,12 @@ CrystalFlow automatically applies these CSS classes to custom nodes:
 
 ### Basic Node Styling
 
-Create a CSS file to customize your nodes:
+Create a CSS file to customize your nodes. The builder adds its own styles after your stylesheet, so
+a selector has to be more specific than the builder's to win; here a leading `.react-flow` does it:
 
 ```css
 /* Global node styling */
-.react-flow__node-custom {
+.react-flow .react-flow__node-custom {
   background: white;
   border: 2px solid #ddd;
   border-radius: 8px;
@@ -648,34 +649,34 @@ Create a CSS file to customize your nodes:
   min-width: 150px;
 }
 
-.react-flow__node-custom.selected {
+.react-flow .react-flow__node-custom.selected {
   border-color: #3498db;
   box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+  animation: none; /* the builder pulses the shadow of a selected node */
 }
 
-.node-header {
+.react-flow .node-header {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   padding: 8px 12px;
   border-radius: 6px 6px 0 0;
 }
 
-.node-label {
+.react-flow .node-label {
   font-weight: bold;
   font-size: 14px;
 }
 
-.node-type {
+.react-flow .node-type {
   font-size: 11px;
   opacity: 0.8;
 }
 
-.node-row {
-  font-size: 12px;
-  color: #666;
+.react-flow .node-row {
+  font-size: 13px;
 }
 
-.react-flow__handle {
+.react-flow .react-flow__node-custom .react-flow__handle {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -733,11 +734,11 @@ or `@Output`, shows when you hover its row.
 
 ```css
 /* Tighter rows, with the outputs in bold */
-.node-row {
+.react-flow .node-row {
   min-height: 22px;
 }
 
-.node-row--output {
+.react-flow .node-row--output {
   font-weight: 600;
 }
 ```
@@ -780,7 +781,7 @@ qualify, and so does any branching node you write. There is nothing to configure
 After a run, the row of the branch taken is marked and the other output rows step back, until the
 execution is cleared or the next run starts. In a custom theme, `status.success` colors the row
 taken and `text.disabled` the rows not taken. To go further, style the two
-classes. The builder adds its styles after your stylesheet, so name both classes of the row to win:
+classes, naming both classes of the row to win over the builder's styles:
 
 ```css
 .node-row.node-row--taken {

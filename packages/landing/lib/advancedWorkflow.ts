@@ -3,17 +3,17 @@ import type { WorkflowData } from '@crystalflow/types';
 /** The nodes on the canvas when the advanced example opens. */
 const placed: { id: string; type: string; x: number; y: number; data?: Record<string, unknown> }[] =
   [
-    // columns 340 apart: a node grows as wide as the values it shows after a run
+    // columns 340 apart, and nodes in a column 300: a node grows by the values it shows after a run
     // the If sits above the Order's row, so the wire from the Order to the Switch passes under it
     { id: 'order', type: 'triage.order', x: 0, y: 300 },
     { id: 'above', type: 'triage.above', x: 340, y: -100 },
     { id: 'if', type: 'flow.if', x: 680, y: -40 },
-    { id: 'hold', type: 'triage.hold', x: 1040, y: 80 },
+    { id: 'hold', type: 'triage.hold', x: 1040, y: 0 },
     // the cases are a property of the Switch: each one becomes an output port
     { id: 'switch', type: 'flow.switch', x: 1040, y: 300, data: { cases: ['paid', 'pending'] } },
-    { id: 'receipt', type: 'triage.receipt', x: 1400, y: 360 },
-    { id: 'reminder', type: 'triage.reminder', x: 1400, y: 540 },
-    { id: 'archive', type: 'triage.archive', x: 1400, y: 700 },
+    { id: 'receipt', type: 'triage.receipt', x: 1400, y: 0 },
+    { id: 'reminder', type: 'triage.reminder', x: 1400, y: 300 },
+    { id: 'archive', type: 'triage.archive', x: 1400, y: 600 },
   ];
 
 /**
