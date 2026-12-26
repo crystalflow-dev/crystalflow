@@ -52,6 +52,17 @@
   animation: shake 0.5s ease-in-out;
 }
 
+/*
+ * Execution status: skipped - the run took another branch. The canvas puts the class on the node.
+ * :where() because these styles load after the app's own, which would otherwise not override them.
+ */
+.react-flow__node-custom:where(.execution-skipped, :has(.execution-skipped)) {
+  --crystalflow-custom-handle: var(--color-text-tertiary);
+  border-color: var(--color-text-tertiary);
+  border-style: dashed;
+  opacity: 0.5;
+}
+
 /* Hover effect - lift and glow (but preserve execution status borders) */
 .react-flow__node-custom:hover:not(:has(.execution-queued, .execution-running, .execution-success, .execution-error)) {
   transform: translateY(-1px);
