@@ -135,6 +135,8 @@ export function useExecutionVisuals(
   );
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
+  // The nodes as the run started with them: an edit made during the run does not reach the engine
+  const runNodes = useRef(nodes);
 
   // Refs for pacing logic (stable across renders)
   const stateQueue = useRef<ExecutionState[]>([]);
@@ -288,12 +290,13 @@ export function useExecutionVisuals(
 
     const handleBeforeExecute = () => {
       reset();
+      runNodes.current = nodesRef.current;
       setTakenBranches(new Map());
     };
 
     const handleBranchEnter = (nodeId: string, branchId: string) => {
       const label = outputLabel(
-        nodesRef.current.find((node) => node.id === nodeId),
+        runNodes.current.find((node) => node.id === nodeId),
         branchId
       );
       setTakenBranches((prev) => new Map(prev).set(nodeId, { port: branchId, label }));

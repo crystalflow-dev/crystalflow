@@ -31,10 +31,12 @@ const setup = (nodeTransitionDelay = 0) => {
   workflow.addNodeInstance(ifNode);
   workflow.addNodeInstance(switchNode);
 
-  const flowNodes = () => {
+  const flowNodes = (cases = switchNode.cases) => {
+    const shown = new SwitchNode('shown');
+    shown.cases = cases;
     const switchFlowNode = convertNodeToReactFlow(SwitchNode, 'switch', at);
     switchFlowNode.data.outputs = Object.fromEntries(
-      switchNode.getOutputs().map((port) => [port.id, port])
+      shown.getOutputs().map((port) => [port.id, port])
     );
     return [convertNodeToReactFlow(IfNode, 'if', at), switchFlowNode];
   };
@@ -62,7 +64,19 @@ const setup = (nodeTransitionDelay = 0) => {
     });
   const taken = (id: string) => result.current.nodeVisualData.get(id)?.takenBranch;
 
-  return { nodes, ifNode, result, run, taken, setCases, renders };
+  return {
+    nodes,
+    executor,
+    workflow,
+    ifNode,
+    result,
+    run,
+    taken,
+    setCases,
+    flowNodes,
+    rerender,
+    renders,
+  };
 };
 
 describe('the branch taken, after a run of the engine', () => {
@@ -106,6 +120,18 @@ describe('the branch taken, after a run of the engine', () => {
 
     setCases(['unpaid', 'refunded']);
     expect(taken('switch')).toBeUndefined();
+  });
+
+  it('is not given to another case when the cases are edited during the run', async () => {
+    const { executor, workflow, taken, setCases, flowNodes, rerender } = setup();
+    executor.on('onStateChange', () => rerender({ nodes: flowNodes(['unpaid', 'refunded']) }));
+    // Not in act, which would hold the edit back until the run is over
+    await executor.execute(workflow);
+    await waitFor(() => expect(taken('if')).toBe('elseOutput'));
+    expect(taken('switch')).toBeUndefined();
+
+    setCases(['paid', 'unpaid']);
+    expect(taken('switch')).toBe('case_1');
   });
 
   it('stays cleared when the reset comes during the paced replay', async () => {
