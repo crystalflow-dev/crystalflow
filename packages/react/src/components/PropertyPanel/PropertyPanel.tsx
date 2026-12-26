@@ -88,7 +88,8 @@ function PortSection({ title, icon, ports = {} }: PortSectionProps) {
 
   return (
     <CollapsibleSection title={title} icon={icon}>
-      <ul className="property-ports" aria-label={title}>
+      {/* VoiceOver drops the list semantics of a list without markers unless the role is explicit */}
+      <ul role="list" className="property-ports" aria-label={title}>
         {entries.map(([key, port]) => (
           <li key={key} className="property-port">
             <div className="property-port__header">

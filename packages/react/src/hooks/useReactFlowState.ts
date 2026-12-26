@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Node as ReactFlowNode,
   Edge,
@@ -24,7 +24,8 @@ export function useReactFlowState(workflow: Workflow | null, version?: number) {
   const [nodes, setNodes] = useState<ReactFlowNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [clickedNode, setClickedNode] = useState<ReactFlowNode | null>(null);
-  const [nodeIdCounter, setNodeIdCounter] = useState(1);
+  // Every id seen so far. A ref, so that generateNodeId knows of a load or a drop before the next render
+  const takenIds = useRef(new Set<string>());
 
   // The node as it is now, not as it was when clicked: editing it can change its outputs
   const selectedNode = clickedNode && (nodes.find((n) => n.id === clickedNode.id) ?? clickedNode);
@@ -41,6 +42,10 @@ export function useReactFlowState(workflow: Workflow | null, version?: number) {
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
+      changes.forEach((change) => {
+        if (change.type === 'add') takenIds.current.add(change.item.id);
+      });
+
       setNodes((nds) => {
         // Apply changes to get new node list
         const newNodes = applyNodeChanges(changes, nds);
@@ -101,8 +106,8 @@ export function useReactFlowState(workflow: Workflow | null, version?: number) {
   }, []);
 
   const addNode = useCallback((node: ReactFlowNode) => {
+    takenIds.current.add(node.id);
     setNodes((nds) => [...nds, node]);
-    setNodeIdCounter((c) => c + 1);
   }, []);
 
   const updateNode = useCallback((nodeId: string, updates: Record<string, unknown>) => {
@@ -155,16 +160,19 @@ export function useReactFlowState(workflow: Workflow | null, version?: number) {
   }, []);
 
   const loadWorkflow = useCallback((newNodes: ReactFlowNode[]) => {
+    newNodes.forEach((node) => takenIds.current.add(node.id));
     setNodes(newNodes);
     // edges are derived from workflow, no need to load
     setClickedNode(null);
   }, []);
 
   const generateNodeId = useCallback(() => {
-    const id = `node-${nodeIdCounter}`;
-    setNodeIdCounter((c) => c + 1);
+    let n = 1;
+    while (takenIds.current.has(`node-${n}`)) n++;
+    const id = `node-${n}`;
+    takenIds.current.add(id);
     return id;
-  }, [nodeIdCounter]);
+  }, []);
 
   return {
     // State
