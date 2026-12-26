@@ -2,8 +2,14 @@
  * @jest-environment jsdom
  */
 import 'reflect-metadata';
-import { render } from '@testing-library/react';
-import { ReactFlow, ReactFlowProvider, type Node as ReactFlowNode } from '@xyflow/react';
+import { useEffect } from 'react';
+import { render, waitFor } from '@testing-library/react';
+import {
+  ReactFlow,
+  ReactFlowProvider,
+  useStoreApi,
+  type Node as ReactFlowNode,
+} from '@xyflow/react';
 import { IfNode, Node, SwitchNode, defineNode, Input, Output } from '@crystalflow/core';
 import { CustomNode } from '../components/Node/CustomNode';
 import { convertNodeToReactFlow } from '../utils/nodeConverter';
@@ -44,14 +50,19 @@ class ArrowBranchNode extends Node {
 
 const at = { x: 0, y: 0 };
 
-const renderNode = (node: ReactFlowNode) =>
-  render(
-    <div style={{ width: 800, height: 600 }}>
-      <ReactFlowProvider>
-        <ReactFlow nodes={[node]} nodeTypes={{ custom: CustomNode }} />
-      </ReactFlowProvider>
-    </div>
-  ).container;
+const nodeTypes = { custom: CustomNode };
+
+const canvasOf = (node: ReactFlowNode, children?: React.ReactNode) => (
+  <div style={{ width: 800, height: 600 }}>
+    <ReactFlowProvider>
+      <ReactFlow nodes={[node]} nodeTypes={nodeTypes}>
+        {children}
+      </ReactFlow>
+    </ReactFlowProvider>
+  </div>
+);
+
+const renderNode = (node: ReactFlowNode) => render(canvasOf(node)).container;
 
 const rowsOf = (container: HTMLElement, side: 'input' | 'output') =>
   Array.from(container.querySelectorAll<HTMLElement>(`.node-row--${side}`)).map((row) => ({
@@ -173,11 +184,89 @@ describe('CustomNode on an ordinary node', () => {
     expect(container.querySelectorAll('.node-row')).toHaveLength(0);
   });
 
-  it('keeps the rectangle with no rows', () => {
+  it('lists its ports as named rows, with none of the control flow marks', () => {
     const container = renderNode(convertNodeToReactFlow(PlainNode, 'n1', at));
 
-    expect(container.querySelectorAll('.node-row')).toHaveLength(0);
-    expect(container.querySelector('.node-content--branch')).toBeNull();
+    expect(rowsOf(container, 'input')).toEqual([{ label: 'In', handle: 'in' }]);
+    expect(rowsOf(container, 'output')).toEqual([{ label: 'Out', handle: 'out' }]);
+    expect(container.querySelectorAll('.react-flow__handle')).toHaveLength(2);
+    expect(container.querySelector('.node-content--branch, .node-branch-mark')).toBeNull();
     expect(container.querySelector('.node-type')?.textContent).toBe('test.plain');
+  });
+
+  it('follows its outputs when a property changes them', () => {
+    const node = convertNodeToReactFlow(PlainNode, 'n1', at);
+    const { container, rerender } = render(canvasOf(node));
+    const outputs = {
+      low: { id: 'low', type: 'any', label: 'Low' },
+      high: { id: 'high', type: 'any', label: 'High' },
+    };
+    rerender(canvasOf({ ...node, data: { ...node.data, outputs } }));
+
+    expect(rowsOf(container, 'output')).toEqual([
+      { label: 'Low', handle: 'low' },
+      { label: 'High', handle: 'high' },
+    ]);
+  });
+
+  it('has its handles measured again when its ports change but its size does not', async () => {
+    const measure = jest.fn();
+    const MeasureSpy = () => {
+      const store = useStoreApi();
+      useEffect(() => store.setState({ updateNodeInternals: measure }), [store]);
+      return null;
+    };
+    const node = convertNodeToReactFlow(PlainNode, 'n1', at);
+    const { rerender } = render(canvasOf(node, <MeasureSpy />));
+    const withOutput = (id: string, label: string) => ({
+      ...node,
+      data: { ...node.data, outputs: { [id]: { id, type: 'any', label } } },
+    });
+
+    rerender(canvasOf(withOutput('out', 'Renamed label'), <MeasureSpy />));
+    await new Promise((done) => requestAnimationFrame(done));
+    expect(measure).not.toHaveBeenCalled();
+
+    rerender(canvasOf(withOutput('other', 'Out'), <MeasureSpy />));
+    await waitFor(() => expect(measure).toHaveBeenCalledTimes(1));
+    expect(measure.mock.calls[0][0].get('n1')).toMatchObject({ id: 'n1', force: true });
+  });
+
+  it('shows what a run produced under the rows, so the handles stay where they were', () => {
+    const node = convertNodeToReactFlow(PlainNode, 'n1', at);
+    node.data = { ...node.data, executionOutputs: { out: 1 } };
+    const container = renderNode(node);
+
+    expect(container.querySelector('.node-rows--outputs ~ .node-body')?.textContent).toContain(
+      'Output Preview'
+    );
+  });
+});
+
+describe('the description of a port', () => {
+  const describedPorts = {
+    inputs: { in: { id: 'in', type: 'any', label: 'In', description: 'What comes in' } },
+    outputs: {
+      out: { id: 'out', type: 'string', label: 'Out', description: 'What goes out' },
+      bare: { id: 'bare', type: 'any', label: 'Bare' },
+    },
+  };
+
+  it.each([
+    ['an ordinary node', PlainNode, {}],
+    ['a control flow node', IfNode, {}],
+    ['a control flow node under renderNodeContent', IfNode, { renderNodeContent: () => 'mine' }],
+  ])('shows on hover over the row on %s', (_kind, nodeClass, data) => {
+    const node = convertNodeToReactFlow(nodeClass, 'n1', at);
+    node.data = { ...node.data, ...describedPorts, ...data };
+    const container = renderNode(node);
+    const titles = Array.from(container.querySelectorAll('.node-row')).map((row) =>
+      row.getAttribute('title')
+    );
+
+    expect(titles).toEqual(['What comes in', 'What goes out', null]);
+    expect(container.querySelector('[data-handleid="out"]')?.getAttribute('title')).toBe(
+      'Out (string)'
+    );
   });
 });

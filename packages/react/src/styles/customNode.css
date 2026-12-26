@@ -206,10 +206,7 @@
   75% { transform: translateX(3px) translateY(-1px); }
 }
 
-/*
- * Control flow nodes (If, Switch): a tinted header with a fork mark, then one named row per port.
- * Each row carries its own handle, so the node grows with its branches.
- */
+/* Control flow nodes (If, Switch): a tinted header with a fork mark */
 .node-content--branch .node-header {
   color: var(--color-text-primary);
   background: var(--color-bg-tertiary);
@@ -240,6 +237,7 @@
   color: var(--color-text-tertiary);
 }
 
+/* One named row per port, on every node. Each row carries its own handle, so the node grows with its ports. */
 .node-rows {
   padding: var(--space-1) 0;
 }
@@ -282,10 +280,11 @@
   color: var(--color-text-tertiary);
 }
 
-.node-content--branch .node-body {
+.node-rows ~ .node-body {
   padding-top: 0;
 }
 
+.node-body + .node-rows,
 .node-branch-custom-content + .node-rows {
   border-top: 1px solid var(--color-border-light);
 }

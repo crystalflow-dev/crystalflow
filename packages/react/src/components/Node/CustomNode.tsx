@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Handle, Position, NodeProps } from '@xyflow/react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Handle, Position, NodeProps, useNodeId, useUpdateNodeInternals } from '@xyflow/react';
 import { NodeExecutionStatus, PortDefinition, PropertyDefinition } from '@crystalflow/types';
 import { NodeConstructor } from '@crystalflow/core';
 import { ExecutionPreview } from './ExecutionPreview';
@@ -69,6 +69,19 @@ interface PortRowsProps {
 }
 
 const PortRows = ({ ports, side, taken }: PortRowsProps) => {
+  const nodeId = useNodeId();
+  const updateNodeInternals = useUpdateNodeInternals();
+  const portIds = JSON.stringify(ports.map(([key]) => key));
+  const measuredPortIds = useRef(portIds);
+
+  // React Flow measures the handles again only when the node changes size, which it does not when
+  // ports are renamed or change places; their edges would be left behind
+  useEffect(() => {
+    if (!nodeId || measuredPortIds.current === portIds) return;
+    measuredPortIds.current = portIds;
+    updateNodeInternals(nodeId);
+  }, [nodeId, portIds, updateNodeInternals]);
+
   // A port that is gone, such as a Switch case removed since the run, marks nothing
   const hasTaken = ports.some(([key]) => key === taken);
   const outcome = (key: string) => {
@@ -79,7 +92,11 @@ const PortRows = ({ ports, side, taken }: PortRowsProps) => {
   return (
     <div className={`node-rows node-rows--${side}s`}>
       {ports.map(([key, port]) => (
-        <div key={key} className={`node-row node-row--${side}${outcome(key)}`}>
+        <div
+          key={key}
+          className={`node-row node-row--${side}${outcome(key)}`}
+          title={port.description}
+        >
           <span className="node-row-label">{port.label || key}</span>
           <Handle
             type={side === 'input' ? 'target' : 'source'}
@@ -92,12 +109,6 @@ const PortRows = ({ ports, side, taken }: PortRowsProps) => {
     </div>
   );
 };
-
-interface BranchNodeContentProps {
-  data: CustomNodeData;
-  inputs: [string, PortDefinition][];
-  outputs: [string, PortDefinition][];
-}
 
 interface CustomBranchNodeProps {
   content: React.ReactNode;
@@ -118,22 +129,33 @@ const CustomBranchNode = ({ content, taken, inputs, outputs }: CustomBranchNodeP
   </div>
 );
 
+interface NodeContentProps {
+  data: CustomNodeData;
+  inputs: [string, PortDefinition][];
+  outputs: [string, PortDefinition][];
+}
+
 /**
- * A node that chooses a branch: each port is a named row with its handle on it,
- * so a wire is seen to leave from the branch it belongs to.
+ * The built-in look: each port is a named row with its handle on it, so a wire is seen to leave
+ * from the port it belongs to. A run's outputs go last, so showing them moves no handle.
  */
-const BranchNodeContent = ({ data, inputs, outputs }: BranchNodeContentProps) => (
+const NodeContent = ({ data, inputs, outputs }: NodeContentProps) => (
   <div
-    className={`node-content node-content--branch ${data.executionStatus ? `execution-${data.executionStatus}` : ''}`}
+    className={`node-content ${data.branching ? 'node-content--branch ' : ''}${data.executionStatus ? `execution-${data.executionStatus}` : ''}`}
     data-category={data.category}
     style={{ '--node-color': data.color } as React.CSSProperties}
   >
     <div className="node-header">
-      <BranchMark />
+      {data.branching && <BranchMark />}
       {data.icon && <span className="node-icon">{data.icon}</span>}
       <span className="node-label">{data.label}</span>
-      <span className="node-header-type">{data.type}</span>
+      {data.branching && <span className="node-header-type">{data.type}</span>}
     </div>
+    {!data.branching && (
+      <div className="node-body">
+        <div className="node-type">{data.type}</div>
+      </div>
+    )}
     {inputs.length > 0 && <PortRows ports={inputs} side="input" />}
     {outputs.length > 0 && <PortRows ports={outputs} side="output" taken={data.takenBranch} />}
     {data.executionOutputs && Object.keys(data.executionOutputs).length > 0 && (
@@ -144,41 +166,17 @@ const BranchNodeContent = ({ data, inputs, outputs }: BranchNodeContentProps) =>
   </div>
 );
 
-/**
- * Default node content renderer
- */
-const defaultRenderNodeContent = (data: CustomNodeData): React.ReactNode => (
-  <div
-    className={`node-content ${data.executionStatus ? `execution-${data.executionStatus}` : ''}`}
-    data-category={data.category}
-    style={{ '--node-color': data.color } as React.CSSProperties}
-  >
-    <div className="node-header">
-      {data.icon && <span className="node-icon">{data.icon}</span>}
-      <span className="node-label">{data.label}</span>
-    </div>
-    <div className="node-body">
-      <div className="node-type">{data.type}</div>
-      <ExecutionPreview outputs={data.executionOutputs} />
-    </div>
-  </div>
-);
-
 export const CustomNode: React.FC<NodeProps> = ({ data }) => {
   // Type assert data to our CustomNodeData interface
   const nodeData = data as CustomNodeData;
   const inputs = nodeData.inputs ? Object.entries(nodeData.inputs) : [];
   const outputs = nodeData.outputs ? Object.entries(nodeData.outputs) : [];
-  const renderContent = nodeData.renderNodeContent || defaultRenderNodeContent;
 
-  // Memoize the rendered content with explicit dependencies on execution state
+  // Memoize the builder's content with explicit dependencies on execution state
   // This ensures the component re-renders when execution status or outputs change
   const renderedContent = useMemo(() => {
-    if (nodeData.branching && !nodeData.renderNodeContent) return null;
-    return renderContent(nodeData);
+    return nodeData.renderNodeContent?.(nodeData);
   }, [
-    renderContent,
-    nodeData.branching,
     nodeData.renderNodeContent,
     nodeData.executionStatus,
     nodeData.executionOutputs,
@@ -191,18 +189,22 @@ export const CustomNode: React.FC<NodeProps> = ({ data }) => {
     nodeData.color,
   ]);
 
+  if (!nodeData.renderNodeContent) {
+    return <NodeContent data={nodeData} inputs={inputs} outputs={outputs} />;
+  }
+
   if (nodeData.branching) {
-    const ports = {
-      inputs: inputs as [string, PortDefinition][],
-      outputs: outputs as [string, PortDefinition][],
-    };
-    return nodeData.renderNodeContent ? (
-      <CustomBranchNode content={renderedContent} taken={nodeData.takenBranch} {...ports} />
-    ) : (
-      <BranchNodeContent data={nodeData} {...ports} />
+    return (
+      <CustomBranchNode
+        content={renderedContent}
+        taken={nodeData.takenBranch}
+        inputs={inputs}
+        outputs={outputs}
+      />
     );
   }
 
+  // The builder's own content on an ordinary node: bare handles spread down its sides
   return (
     <>
       {/* Input Handles */}
