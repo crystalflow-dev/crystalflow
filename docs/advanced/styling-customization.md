@@ -749,14 +749,15 @@ qualify, and so does any branching node you write. There is nothing to configure
 
 After a run, the row of the branch taken is marked and the other output rows step back, until the
 execution is cleared or the next run starts. In a custom theme, `status.success` colors the row
-taken and `text.disabled` the rows not taken. To go further, style the two classes:
+taken and `text.disabled` the rows not taken. To go further, style the two
+classes. The builder adds its styles after your stylesheet, so name both classes of the row to win:
 
 ```css
-.node-row--taken {
+.node-row.node-row--taken {
   background: #ede9fe;
 }
 
-.node-row--not-taken {
+.node-row.node-row--not-taken {
   opacity: 0.5;
 }
 ```
