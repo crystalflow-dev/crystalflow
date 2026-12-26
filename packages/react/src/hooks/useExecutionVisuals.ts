@@ -29,6 +29,8 @@ export interface NodeVisualData {
   executionStatus: NodeExecutionStatus;
   outputs?: Record<string, unknown>;
   isCurrentlyExecuting?: boolean;
+  /** The output port a control flow node chose, once the node has succeeded */
+  takenBranch?: string;
 }
 
 /**
@@ -117,6 +119,9 @@ export function useExecutionVisuals(
   const [executionState, setExecutionState] = useState<ExecutionState | null>(null);
   const [activeConnectionIds, setActiveConnectionIds] = useState<Set<string>>(new Set());
   const [completedConnectionIds, setCompletedConnectionIds] = useState<Set<string>>(new Set());
+
+  // The output port each control flow node chose, by node ID
+  const [takenBranches, setTakenBranches] = useState<Map<string, string>>(new Map());
 
   // Refs for pacing logic (stable across renders)
   const stateQueue = useRef<ExecutionState[]>([]);
@@ -249,13 +254,23 @@ export function useExecutionVisuals(
       }
     };
 
+    const handleBeforeExecute = () => setTakenBranches(new Map());
+
+    const handleBranchEnter = (nodeId: string, branchId: string) => {
+      setTakenBranches((prev) => new Map(prev).set(nodeId, branchId));
+    };
+
     // Subscribe to events
+    executor.on('beforeExecute', handleBeforeExecute);
+    executor.on('onBranchEnter', handleBranchEnter);
     executor.on('onStateChange', handleStateChange);
     executor.on('onConnectionActive', handleConnectionActive);
     executor.on('onConnectionComplete', handleConnectionComplete);
 
     // Cleanup
     return () => {
+      executor.off('beforeExecute', handleBeforeExecute);
+      executor.off('onBranchEnter', handleBranchEnter);
       executor.off('onStateChange', handleStateChange);
       executor.off('onConnectionActive', handleConnectionActive);
       executor.off('onConnectionComplete', handleConnectionComplete);
@@ -277,6 +292,7 @@ export function useExecutionVisuals(
         setExecutionState(null);
         setActiveConnectionIds(new Set());
         setCompletedConnectionIds(new Set());
+        setTakenBranches(new Map());
       }, autoResetDelay);
 
       return () => clearTimeout(timeout);
@@ -325,11 +341,13 @@ export function useExecutionVisuals(
         executionStatus: status,
         outputs,
         isCurrentlyExecuting,
+        // Node states are paced and branch events are not: hold the mark until the node shows success
+        takenBranch: status === 'success' ? takenBranches.get(node.id) : undefined,
       });
     });
 
     return data;
-  }, [nodes, executionState]);
+  }, [nodes, executionState, takenBranches]);
 
   const executionProgress = useMemo(() => {
     return executionState?.executionProgress || { current: 0, total: 0 };
@@ -342,6 +360,7 @@ export function useExecutionVisuals(
     setExecutionState(null);
     setActiveConnectionIds(new Set());
     setCompletedConnectionIds(new Set());
+    setTakenBranches(new Map());
   }, []);
 
   return {

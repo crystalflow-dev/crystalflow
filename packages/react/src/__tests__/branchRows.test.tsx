@@ -133,6 +133,36 @@ describe('CustomNode on a control flow node', () => {
   });
 });
 
+describe('CustomNode after a run', () => {
+  const outcomes = (data: Record<string, unknown>) => {
+    const node = convertNodeToReactFlow(IfNode, 'n1', at);
+    node.data = { ...node.data, ...data };
+    const container = renderNode(node);
+    const labels = (selector: string) =>
+      Array.from(container.querySelectorAll(selector)).map((row) => row.textContent);
+    return { taken: labels('.node-row--taken'), notTaken: labels('.node-row--not-taken') };
+  };
+
+  it('marks the output row taken and steps the others back, leaving the inputs alone', () => {
+    expect(outcomes({ takenBranch: 'elseOutput' })).toEqual({
+      taken: ['Else'],
+      notTaken: ['Then'],
+    });
+  });
+
+  it('does the same under renderNodeContent', () => {
+    expect(outcomes({ takenBranch: 'thenOutput', renderNodeContent: () => 'mine' })).toEqual({
+      taken: ['Then'],
+      notTaken: ['Else'],
+    });
+  });
+
+  it('marks nothing before a run, or when the port taken is gone', () => {
+    expect(outcomes({})).toEqual({ taken: [], notTaken: [] });
+    expect(outcomes({ takenBranch: 'case_9' })).toEqual({ taken: [], notTaken: [] });
+  });
+});
+
 describe('CustomNode on an ordinary node', () => {
   it('is left whole to renderNodeContent', () => {
     const node = convertNodeToReactFlow(PlainNode, 'n1', at);

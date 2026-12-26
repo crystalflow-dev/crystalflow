@@ -70,7 +70,20 @@ const edges: Edge[] = [
   },
 ];
 
-const BranchNodesCanvas = ({ theme = lightTheme }: { theme?: Theme }) => (
+// What a run leaves on the nodes: the If went to Else, and the Switch to green
+const taken: Record<string, string> = { 'flow.if': 'Else', 'flow.switch': 'green' };
+
+const nodesAfterRun: Node[] = nodes.map((node) => ({
+  ...node,
+  data: { ...node.data, executionStatus: 'success', takenBranch: taken[node.id] },
+}));
+
+interface BranchNodesCanvasProps {
+  theme?: Theme;
+  afterRun?: boolean;
+}
+
+const BranchNodesCanvas = ({ theme = lightTheme, afterRun = false }: BranchNodesCanvasProps) => (
   <div
     data-theme={theme.mode}
     style={
@@ -85,7 +98,12 @@ const BranchNodesCanvas = ({ theme = lightTheme }: { theme?: Theme }) => (
     <style>{globalStyles}</style>
     <style>{componentStyles}</style>
     <ReactFlowProvider>
-      <ReactFlow defaultNodes={nodes} defaultEdges={edges} nodeTypes={nodeTypes} fitView />
+      <ReactFlow
+        defaultNodes={afterRun ? nodesAfterRun : nodes}
+        defaultEdges={edges}
+        nodeTypes={nodeTypes}
+        fitView
+      />
     </ReactFlowProvider>
   </div>
 );
@@ -117,6 +135,30 @@ export const CustomTheme: Story = {
     theme: createTheme('light', {
       background: { tertiary: '#fdecc8' },
       node: { background: '#fff8e7', border: '#c2410c' },
+    }),
+  },
+};
+
+/**
+ * After a run, the row of the branch taken is marked and the others step back
+ */
+export const TakenBranch: Story = {
+  args: { afterRun: true },
+};
+
+export const TakenBranchDarkTheme: Story = {
+  args: { afterRun: true, theme: createTheme('dark') },
+};
+
+/**
+ * `status.success` colors the row taken, and `text.disabled` the rows not taken
+ */
+export const TakenBranchCustomTheme: Story = {
+  args: {
+    afterRun: true,
+    theme: createTheme('light', {
+      status: { success: '#7c3aed' },
+      text: { disabled: '#d6a77a' },
     }),
   },
 };

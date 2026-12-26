@@ -733,6 +733,8 @@ qualify, and so does any branching node you write. There is nothing to configure
 | `.node-rows--inputs`     | The group of input rows                    |
 | `.node-rows--outputs`    | The group of output rows                   |
 | `.node-row`              | One port: its label and its handle         |
+| `.node-row--taken`       | The output the last run left by            |
+| `.node-row--not-taken`   | The outputs the last run did not take      |
 
 ```css
 /* Give the fork mark and the output rows your own color */
@@ -742,6 +744,20 @@ qualify, and so does any branching node you write. There is nothing to configure
 
 .node-content--branch .node-row--output {
   font-weight: 600;
+}
+```
+
+After a run, the row of the branch taken is marked and the other output rows step back, until the
+execution is cleared or the next run starts. In a custom theme, `status.success` colors the row
+taken and `text.disabled` the rows not taken. To go further, style the two classes:
+
+```css
+.node-row--taken {
+  background: #ede9fe;
+}
+
+.node-row--not-taken {
+  opacity: 0.5;
 }
 ```
 
