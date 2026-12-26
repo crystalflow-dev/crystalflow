@@ -328,4 +328,37 @@ describe('ExecutionStateTracker', () => {
       expect(tracker.getNodeState('random-node')).toBe('success');
     });
   });
+
+  describe('skipped', () => {
+    it('should not count a skipped node as progress, and count it once if it then runs', () => {
+      tracker.startExecution(['node1', 'node2']);
+      tracker.setNodeState('node1', 'skipped');
+      expect(tracker.getProgress()).toEqual({ current: 0, total: 2 });
+
+      tracker.setNodeState('node1', 'success');
+      expect(tracker.getNodeState('node1')).toBe('success');
+      expect(tracker.getProgress()).toEqual({ current: 1, total: 2 });
+    });
+
+    it('should survive serialization, and be cleared by reset', () => {
+      tracker.setNodeState('node1', 'skipped');
+      tracker.setConnectionSkipped('conn1', 'node0', 'out', 'node1', 'in');
+
+      const json = JSON.parse(JSON.stringify(tracker.toJSON()));
+      const restored = ExecutionStateTracker.fromJSON(json);
+      expect(restored.getNodeState('node1')).toBe('skipped');
+      expect(restored.getConnectionState('conn1')).toEqual({
+        id: 'conn1',
+        sourceNodeId: 'node0',
+        sourcePort: 'out',
+        targetNodeId: 'node1',
+        targetPort: 'in',
+        state: 'skipped',
+      });
+
+      tracker.reset();
+      expect(tracker.getNodeState('node1')).toBe('idle');
+      expect(tracker.getAllConnectionStates().size).toBe(0);
+    });
+  });
 });
