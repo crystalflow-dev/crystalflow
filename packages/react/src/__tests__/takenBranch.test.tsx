@@ -145,6 +145,26 @@ describe('the branch taken, after a run of the engine', () => {
     await waitFor(() => expect(taken('switch')).toBe('case_0'));
   });
 
+  it('is marked under a label that the app gave the port on the canvas', async () => {
+    const { nodes, run, taken } = setup();
+    const outputs = nodes[0].data.outputs as Record<string, { label: string }>;
+    outputs.elseOutput = { ...outputs.elseOutput, label: 'Sinon' };
+    await run();
+    expect(taken('if')).toBe('elseOutput');
+  });
+
+  it('is marked when the hook only hears of the branch', async () => {
+    const { executor, taken, run } = setup();
+    // As for a run already past the start of the node when the hook subscribes
+    const emit = executor.emitAsync.bind(executor);
+    executor.emitAsync = (async (event: string, ...args: unknown[]) => {
+      if (event === 'beforeExecute' || event === 'onNodeStart') return;
+      await emit(event, ...args);
+    }) as typeof executor.emitAsync;
+    await run();
+    expect(taken('switch')).toBe('case_1');
+  });
+
   it('stays cleared when the reset comes during the paced replay', async () => {
     const { result, run } = setup(50);
     await run();

@@ -71,10 +71,22 @@ export interface UseExecutionVisualsOptions {
   connectionActiveDuration?: number;
 }
 
-/** Whether the canvas still shows the port under the label it had when the engine chose it */
-const showsPort = (node: ReactFlowNode, port: string, label?: string): boolean => {
-  const outputs = node.data.outputs as Record<string, PortDefinition> | undefined;
-  return !outputs || outputs[port]?.label === label;
+/** The branch a control flow node took, with the labels its port had: on the canvas, in the engine */
+interface TakenBranch {
+  port: string;
+  labels: (string | undefined)[];
+}
+
+const canvasPorts = (node?: ReactFlowNode) =>
+  node?.data.outputs as Record<string, PortDefinition> | undefined;
+
+/**
+ * Whether the port still stands for the branch taken. Either label will do: an app may rename a port
+ * on the canvas, and a label may depend on what the node received. With neither known, it does.
+ */
+const isStillTaken = (node: ReactFlowNode, { port, labels }: TakenBranch): boolean => {
+  const ports = canvasPorts(node);
+  return !ports || labels.length === 0 || labels.includes(ports[port]?.label);
 };
 
 /**
@@ -131,12 +143,13 @@ export function useExecutionVisuals(
   const [activeConnectionIds, setActiveConnectionIds] = useState<Set<string>>(new Set());
   const [completedConnectionIds, setCompletedConnectionIds] = useState<Set<string>>(new Set());
 
-  // The output port each control flow node chose in the current run, by node ID. The label is kept
+  // The branch each control flow node chose in the current run, by node ID. Its labels are kept
   // because a port ID can move to another branch: removing a Switch case renumbers the ones after it.
-  const [takenBranches, setTakenBranches] = useState<Map<string, { port: string; label?: string }>>(
-    new Map()
-  );
-  // The engine's own nodes, for the labels it chose by: the canvas may have been edited since
+  const [takenBranches, setTakenBranches] = useState<Map<string, TakenBranch>>(new Map());
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  // The nodes of the current run, as the canvas showed them at its start and as the engine has them
+  const startNodes = useRef<ReactFlowNode[]>([]);
   const engineNodes = useRef<Map<string, WorkflowNode>>(new Map());
 
   // Refs for pacing logic (stable across renders)
@@ -291,6 +304,7 @@ export function useExecutionVisuals(
 
     const handleBeforeExecute = () => {
       reset();
+      startNodes.current = nodesRef.current;
       engineNodes.current.clear();
       setTakenBranches(new Map());
     };
@@ -300,9 +314,13 @@ export function useExecutionVisuals(
     };
 
     const handleBranchEnter = (nodeId: string, branchId: string) => {
-      const ports = engineNodes.current.get(nodeId)?.getOutputs();
-      const label = ports?.find((port) => port.id === branchId)?.label;
-      setTakenBranches((prev) => new Map(prev).set(nodeId, { port: branchId, label }));
+      const shown = canvasPorts(startNodes.current.find((node) => node.id === nodeId))?.[branchId];
+      const evaluated = engineNodes.current
+        .get(nodeId)
+        ?.getOutputs()
+        .find((port) => port.id === branchId);
+      const labels = [shown, evaluated].filter((port) => port !== undefined).map((p) => p.label);
+      setTakenBranches((prev) => new Map(prev).set(nodeId, { port: branchId, labels }));
     };
 
     // Subscribe to events
@@ -381,8 +399,7 @@ export function useExecutionVisuals(
       const outputs = executionState.nodeOutputs.get(node.id);
       const isCurrentlyExecuting = executionState.currentNodeId === node.id;
       const taken = takenBranches.get(node.id);
-      const takenIsShown =
-        status === 'success' && taken && showsPort(node, taken.port, taken.label);
+      const takenIsShown = status === 'success' && taken && isStillTaken(node, taken);
 
       data.set(node.id, {
         executionStatus: status,
