@@ -10,7 +10,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Node as ReactFlowNode } from '@xyflow/react';
-import { Executor, Connection } from '@crystalflow/core';
+import { Executor, Connection, Node as WorkflowNode } from '@crystalflow/core';
 import {
   ExecutionState,
   ConnectionExecutionState,
@@ -71,8 +71,11 @@ export interface UseExecutionVisualsOptions {
   connectionActiveDuration?: number;
 }
 
-const outputLabel = (node: ReactFlowNode | undefined, port: string): string | undefined =>
-  (node?.data.outputs as Record<string, PortDefinition> | undefined)?.[port]?.label;
+/** Whether the canvas still shows the port under the label it had when the engine chose it */
+const showsPort = (node: ReactFlowNode, port: string, label?: string): boolean => {
+  const outputs = node.data.outputs as Record<string, PortDefinition> | undefined;
+  return !outputs || outputs[port]?.label === label;
+};
 
 /**
  * useExecutionVisuals Hook
@@ -133,10 +136,8 @@ export function useExecutionVisuals(
   const [takenBranches, setTakenBranches] = useState<Map<string, { port: string; label?: string }>>(
     new Map()
   );
-  const nodesRef = useRef(nodes);
-  nodesRef.current = nodes;
-  // The nodes as the run started with them: an edit made during the run does not reach the engine
-  const runNodes = useRef(nodes);
+  // The engine's own nodes, for the labels it chose by: the canvas may have been edited since
+  const engineNodes = useRef<Map<string, WorkflowNode>>(new Map());
 
   // Refs for pacing logic (stable across renders)
   const stateQueue = useRef<ExecutionState[]>([]);
@@ -290,20 +291,23 @@ export function useExecutionVisuals(
 
     const handleBeforeExecute = () => {
       reset();
-      runNodes.current = nodesRef.current;
+      engineNodes.current.clear();
       setTakenBranches(new Map());
     };
 
+    const handleNodeStart = (nodeId: string, node: WorkflowNode) => {
+      engineNodes.current.set(nodeId, node);
+    };
+
     const handleBranchEnter = (nodeId: string, branchId: string) => {
-      const label = outputLabel(
-        runNodes.current.find((node) => node.id === nodeId),
-        branchId
-      );
+      const ports = engineNodes.current.get(nodeId)?.getOutputs();
+      const label = ports?.find((port) => port.id === branchId)?.label;
       setTakenBranches((prev) => new Map(prev).set(nodeId, { port: branchId, label }));
     };
 
     // Subscribe to events
     executor.on('beforeExecute', handleBeforeExecute);
+    executor.on('onNodeStart', handleNodeStart);
     executor.on('onBranchEnter', handleBranchEnter);
     executor.on('onStateChange', handleStateChange);
     executor.on('onConnectionActive', handleConnectionActive);
@@ -312,6 +316,7 @@ export function useExecutionVisuals(
     // Cleanup
     return () => {
       executor.off('beforeExecute', handleBeforeExecute);
+      executor.off('onNodeStart', handleNodeStart);
       executor.off('onBranchEnter', handleBranchEnter);
       executor.off('onStateChange', handleStateChange);
       executor.off('onConnectionActive', handleConnectionActive);
@@ -377,7 +382,7 @@ export function useExecutionVisuals(
       const isCurrentlyExecuting = executionState.currentNodeId === node.id;
       const taken = takenBranches.get(node.id);
       const takenIsShown =
-        status === 'success' && taken && outputLabel(node, taken.port) === taken.label;
+        status === 'success' && taken && showsPort(node, taken.port, taken.label);
 
       data.set(node.id, {
         executionStatus: status,

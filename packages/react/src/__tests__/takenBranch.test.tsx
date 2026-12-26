@@ -69,6 +69,7 @@ const setup = (nodeTransitionDelay = 0) => {
     executor,
     workflow,
     ifNode,
+    switchNode,
     result,
     run,
     taken,
@@ -132,6 +133,16 @@ describe('the branch taken, after a run of the engine', () => {
 
     setCases(['paid', 'unpaid']);
     expect(taken('switch')).toBe('case_1');
+  });
+
+  it('follows an edit that does reach the engine during the run', async () => {
+    const { executor, workflow, switchNode, taken, flowNodes, rerender } = setup();
+    executor.on('onStateChange', () => {
+      switchNode.cases = ['unpaid', 'refunded'];
+      rerender({ nodes: flowNodes() });
+    });
+    await executor.execute(workflow);
+    await waitFor(() => expect(taken('switch')).toBe('case_0'));
   });
 
   it('stays cleared when the reset comes during the paced replay', async () => {
