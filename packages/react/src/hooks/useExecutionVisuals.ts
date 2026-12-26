@@ -10,7 +10,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Node as ReactFlowNode } from '@xyflow/react';
-import { Executor, Connection, Node as WorkflowNode } from '@crystalflow/core';
+import { Executor, Connection, ExecutionContext, Node as WorkflowNode } from '@crystalflow/core';
 import {
   ExecutionState,
   ConnectionExecutionState,
@@ -24,6 +24,8 @@ import {
 export interface EdgeVisualState {
   isActive: boolean;
   isCompleted: boolean;
+  /** The connection belongs to a branch the run did not take */
+  isSkipped?: boolean;
   animationDelay?: number;
 }
 
@@ -148,6 +150,7 @@ export function useExecutionVisuals(
   const [takenBranches, setTakenBranches] = useState<Map<string, TakenBranch>>(new Map());
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
+  const currentRun = useRef<string | null>(null);
   // The nodes of the current run, as the canvas showed them at its start and as the engine has them
   const startNodes = useRef<ReactFlowNode[]>([]);
   const engineNodes = useRef<Map<string, WorkflowNode>>(new Map());
@@ -253,6 +256,8 @@ export function useExecutionVisuals(
     if (!executor) return;
 
     const handleStateChange = (state: ExecutionState) => {
+      // A run that a newer one overlaps still reports its end: it must not be drawn over the newer
+      if (currentRun.current && state.executionId !== currentRun.current) return;
       stateQueue.current.push(state);
       flushStateQueue();
     };
@@ -302,8 +307,9 @@ export function useExecutionVisuals(
       }
     };
 
-    const handleBeforeExecute = () => {
+    const handleBeforeExecute = (context: ExecutionContext) => {
       reset();
+      currentRun.current = context.executionId;
       startNodes.current = nodesRef.current;
       engineNodes.current.clear();
       setTakenBranches(new Map());
@@ -354,7 +360,7 @@ export function useExecutionVisuals(
   useEffect(() => {
     if (!autoReset || !executionState) return undefined;
 
-    if (!executionState.isExecuting && completedConnectionIds.size > 0) {
+    if (!executionState.isExecuting) {
       const timeout = setTimeout(reset, autoResetDelay);
 
       return () => clearTimeout(timeout);
@@ -378,8 +384,16 @@ export function useExecutionVisuals(
       }
     });
 
+    // Read from the paced state, so that a wire dims together with its nodes at the end of the run
+    executionState?.connectionStates.forEach((connection, connKey) => {
+      const edgeId = connectionToEdgeId.get(connKey);
+      if (edgeId && connection.state === 'skipped' && !states.has(edgeId)) {
+        states.set(edgeId, { isActive: false, isCompleted: false, isSkipped: true });
+      }
+    });
+
     return states;
-  }, [activeConnectionIds, completedConnectionIds]);
+  }, [activeConnectionIds, completedConnectionIds, executionState, connectionToEdgeId]);
 
   const nodeVisualData = useMemo(() => {
     const data = new Map<string, NodeVisualData>();
