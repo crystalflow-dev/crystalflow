@@ -1,17 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ReactFlow, ReactFlowProvider, type Edge, type Node } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import type { PortDefinition } from '@crystalflow/types';
-import { CustomNode } from './CustomNode';
-import { componentStyles, globalStyles } from '../../styles/cssInJs';
-import {
-  createTheme,
-  customThemeVariables,
-  lightTheme,
-  themeToCSSVariables,
-  type Theme,
-} from '../../types/theme';
-
-const nodeTypes = { custom: CustomNode };
+import { NodeCanvas } from '../../stories/NodeCanvas';
+import { createTheme, lightTheme, type Theme } from '../../types/theme';
 
 const ports = (...labels: string[]): Record<string, PortDefinition> =>
   Object.fromEntries(labels.map((label) => [label, { id: label, label, type: 'any' }]));
@@ -84,33 +75,12 @@ interface BranchNodesCanvasProps {
 }
 
 const BranchNodesCanvas = ({ theme = lightTheme, afterRun = false }: BranchNodesCanvasProps) => (
-  <div
-    data-theme={theme.mode}
-    style={
-      {
-        height: '100vh',
-        background: 'var(--color-bg-primary)',
-        ...themeToCSSVariables(theme),
-        ...customThemeVariables(theme),
-      } as React.CSSProperties
-    }
-  >
-    <style>{globalStyles}</style>
-    <style>{componentStyles}</style>
-    <ReactFlowProvider>
-      <ReactFlow
-        defaultNodes={afterRun ? nodesAfterRun : nodes}
-        defaultEdges={edges}
-        nodeTypes={nodeTypes}
-        fitView
-      />
-    </ReactFlowProvider>
-  </div>
+  <NodeCanvas nodes={afterRun ? nodesAfterRun : nodes} edges={edges} theme={theme} />
 );
 
 /**
  * A node that chooses a branch (one whose class implements `evaluateCondition`, as If and
- * Switch do) lists each port as a named row with its handle on it, and grows with its branches.
+ * Switch do) has a tinted header with a fork mark, and grows by one row per branch.
  */
 const meta = {
   title: 'Components/Node/Control flow nodes',

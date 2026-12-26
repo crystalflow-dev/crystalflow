@@ -335,7 +335,7 @@ describe('the output preview after a run of the engine', () => {
     expect([...new Set(drawn)]).toEqual(['unpaid:order', 'refunded:invoice']);
   });
 
-  it('keeps the labels of a run apart from those of one that overlaps it', async () => {
+  it('keeps the newer of two overlapping runs, under its labels, when the older one ends last', async () => {
     const { workflow, executor, container, execute } = setupSwitch();
     const slow = new SlowSwitchNode('n2');
     slow.value = 'any';
@@ -353,9 +353,11 @@ describe('the output preview after a run of the engine', () => {
     await executor.execute(overlapping);
     await waitFor(() => expect(previewOf(container)).toEqual(['refunded:invoice']));
 
-    slow.finish();
-    await running;
-    await waitFor(() => expect(previewOf(container)).toEqual(['unpaid:order']));
+    await act(async () => {
+      slow.finish();
+      await running;
+    });
+    expect(previewOf(container)).toEqual(['refunded:invoice']);
   });
 
   it('names the outputs that depend on an input by what the node received', async () => {
