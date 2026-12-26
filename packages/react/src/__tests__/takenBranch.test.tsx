@@ -6,7 +6,7 @@ import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { Executor, IfNode, SwitchNode, Workflow } from '@crystalflow/core';
 import { WorkflowCanvas } from '../components/WorkflowCanvas/WorkflowCanvas';
-import { useExecutionVisuals } from '../hooks/useExecutionVisuals';
+import { useExecutionVisuals, type NodeVisualData } from '../hooks/useExecutionVisuals';
 import { convertNodeToReactFlow } from '../utils/nodeConverter';
 
 beforeAll(() => {
@@ -24,29 +24,45 @@ const setup = (nodeTransitionDelay = 0) => {
   const workflow = new Workflow();
   const ifNode = new IfNode('if');
   ifNode.condition = false;
+  ifNode.value = 'order';
   const switchNode = new SwitchNode('switch');
   switchNode.cases = ['paid', 'unpaid'];
   switchNode.value = 'unpaid';
   workflow.addNodeInstance(ifNode);
   workflow.addNodeInstance(switchNode);
 
-  const switchFlowNode = convertNodeToReactFlow(SwitchNode, 'switch', at);
-  switchFlowNode.data.outputs = Object.fromEntries(
-    switchNode.getOutputs().map((port) => [port.id, port])
-  );
-  const nodes = [convertNodeToReactFlow(IfNode, 'if', at), switchFlowNode];
+  const flowNodes = () => {
+    const switchFlowNode = convertNodeToReactFlow(SwitchNode, 'switch', at);
+    switchFlowNode.data.outputs = Object.fromEntries(
+      switchNode.getOutputs().map((port) => [port.id, port])
+    );
+    return [convertNodeToReactFlow(IfNode, 'if', at), switchFlowNode];
+  };
+  const nodes = flowNodes();
 
   const executor = new Executor();
-  const { result } = renderHook(() =>
-    useExecutionVisuals(executor, nodes, workflow.connections, { nodeTransitionDelay })
+  const renders: Map<string, NodeVisualData>[] = [];
+  const { result, rerender } = renderHook(
+    (props) => {
+      const visuals = useExecutionVisuals(executor, props.nodes, workflow.connections, {
+        nodeTransitionDelay,
+      });
+      renders.push(visuals.nodeVisualData);
+      return visuals;
+    },
+    { initialProps: { nodes } }
   );
+  const setCases = (cases: string[]) => {
+    switchNode.cases = cases;
+    rerender({ nodes: flowNodes() });
+  };
   const run = () =>
     act(async () => {
       await executor.execute(workflow);
     });
   const taken = (id: string) => result.current.nodeVisualData.get(id)?.takenBranch;
 
-  return { nodes, ifNode, result, run, taken };
+  return { nodes, ifNode, result, run, taken, setCases, renders };
 };
 
 describe('the branch taken, after a run of the engine', () => {
@@ -79,6 +95,37 @@ describe('the branch taken, after a run of the engine', () => {
 
     await waitFor(() => expect(taken('if')).toBe('elseOutput'));
     expect(result.current.nodeVisualData.get('if')?.executionStatus).toBe('success');
+  });
+
+  it('does not move to another case when the cases are renumbered', async () => {
+    const { run, taken, setCases } = setup();
+    await run();
+
+    setCases(['paid', 'unpaid', 'refunded']);
+    expect(taken('switch')).toBe('case_1');
+
+    setCases(['unpaid', 'refunded']);
+    expect(taken('switch')).toBeUndefined();
+  });
+
+  it('stays cleared when the reset comes during the paced replay', async () => {
+    const { result, run } = setup(50);
+    await run();
+    act(() => result.current.reset());
+
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(result.current.nodeVisualData.get('if')?.executionStatus).toBe('idle');
+  });
+
+  it('is never drawn on the replay of an earlier run', async () => {
+    const { ifNode, run, taken, renders } = setup(50);
+    await run();
+    ifNode.condition = true;
+    await run();
+    await waitFor(() => expect(taken('if')).toBe('thenOutput'));
+
+    const marked = renders.map((data) => data.get('if')).filter((data) => data?.takenBranch);
+    marked.forEach((data) => expect(Object.keys(data!.outputs!)).toEqual([data!.takenBranch]));
   });
 
   it('reaches the rows on the canvas', async () => {
