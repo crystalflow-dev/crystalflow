@@ -23,8 +23,11 @@ import { connectionsToEdges } from '../utils/connectionConverter';
 export function useReactFlowState(workflow: Workflow | null, version?: number) {
   const [nodes, setNodes] = useState<ReactFlowNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const [selectedNode, setSelectedNode] = useState<ReactFlowNode | null>(null);
+  const [clickedNode, setClickedNode] = useState<ReactFlowNode | null>(null);
   const [nodeIdCounter, setNodeIdCounter] = useState(1);
+
+  // The node as it is now, not as it was when clicked: editing it can change its outputs
+  const selectedNode = clickedNode && (nodes.find((n) => n.id === clickedNode.id) ?? clickedNode);
 
   // Sync edges from workflow connections whenever workflow changes
   useEffect(() => {
@@ -90,11 +93,11 @@ export function useReactFlowState(workflow: Workflow | null, version?: number) {
   }, []);
 
   const onNodeClick = useCallback((_event: React.MouseEvent, node: ReactFlowNode) => {
-    setSelectedNode(node);
+    setClickedNode(node);
   }, []);
 
   const onPaneClick = useCallback(() => {
-    setSelectedNode(null);
+    setClickedNode(null);
   }, []);
 
   const addNode = useCallback((node: ReactFlowNode) => {
@@ -148,13 +151,13 @@ export function useReactFlowState(workflow: Workflow | null, version?: number) {
   const clearWorkflow = useCallback(() => {
     setNodes([]);
     // edges are derived from workflow, no need to clear
-    setSelectedNode(null);
+    setClickedNode(null);
   }, []);
 
   const loadWorkflow = useCallback((newNodes: ReactFlowNode[]) => {
     setNodes(newNodes);
     // edges are derived from workflow, no need to load
-    setSelectedNode(null);
+    setClickedNode(null);
   }, []);
 
   const generateNodeId = useCallback(() => {

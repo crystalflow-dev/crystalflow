@@ -1,8 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Node as ReactFlowNode } from '@xyflow/react';
-import { FiSettings, FiX, FiBox, FiChevronRight, FiZap, FiPlus, FiTrash2 } from 'react-icons/fi';
+import {
+  FiSettings,
+  FiX,
+  FiBox,
+  FiChevronRight,
+  FiZap,
+  FiPlus,
+  FiTrash2,
+  FiLogIn,
+  FiLogOut,
+} from 'react-icons/fi';
 import { CustomNodeData } from '../Node/CustomNode';
-import { PropertyDefinition } from '@crystalflow/types';
+import { PortDefinition, PropertyDefinition } from '@crystalflow/types';
 import { PropertyPanelClasses, PropertyPanelStyles } from '../../types/styling';
 import { cn, mergeStyles } from '../../utils/styling';
 
@@ -43,6 +53,7 @@ function CollapsibleSection({
         className="property-section__header"
         onClick={() => setIsExpanded(!isExpanded)}
         role="button"
+        aria-expanded={isExpanded}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -59,6 +70,38 @@ function CollapsibleSection({
       </div>
       {isExpanded && <div className="property-section__content">{children}</div>}
     </div>
+  );
+}
+
+interface PortSectionProps {
+  title: string;
+  icon: React.ReactNode;
+  ports?: Record<string, PortDefinition>;
+}
+
+/**
+ * The ports on one side of a node; nothing for a side without any
+ */
+function PortSection({ title, icon, ports = {} }: PortSectionProps) {
+  const entries = Object.entries(ports);
+  if (entries.length === 0) return null;
+
+  return (
+    <CollapsibleSection title={title} icon={icon}>
+      <ul className="property-ports" aria-label={title}>
+        {entries.map(([key, port]) => (
+          <li key={key} className="property-port">
+            <div className="property-port__header">
+              <span className="property-port__label">{port.label || key}</span>
+              <code className="property-port__type">{port.type}</code>
+            </div>
+            {port.description && (
+              <div className="property-port__description">{port.description}</div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </CollapsibleSection>
   );
 }
 
@@ -311,6 +354,10 @@ export function PropertyPanel({
             )}
           </CollapsibleSection>
         )}
+
+        {/* Ports Sections */}
+        <PortSection title="Inputs" icon={<FiLogIn size={16} />} ports={nodeData.inputs} />
+        <PortSection title="Outputs" icon={<FiLogOut size={16} />} ports={nodeData.outputs} />
       </div>
     </div>
   );
